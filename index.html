@@ -876,7 +876,7 @@ const DEPOTS=[0,1,2,3,4].map(i=>{const a=i/5*Math.PI*2+.3;return[Math.cos(a)*170
 const ADVS=[[-.42,226],[.42,226],[-.82,220],[.82,220],[-1.2,214],[0,240]].map(([o,r])=>{const a=Math.PI/4+o;return[Math.cos(a)*r,Math.sin(a)*r,a]});
 const EGG_A={banya:3.45,fin:3.95,ball:4.45,paint:4.95,shiba:5.45,fine:5.95,mitts:3.2};
 const TREEP=[];{const r=mulberry32(91),list=TREEP;for(let i=0;i<300;i++){const a=r()*Math.PI*2,d=170+r()*210,x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(DEPOTS.some(s=>Math.hypot(s[0]-x,s[1]-z)<11)||SLOTS.some(s=>Math.hypot(s[0]-x,s[1]-z)<14)||ADVS.some(s=>Math.hypot(s[0]-x,s[1]-z)<16)||Object.values(EGG_A).some(e=>Math.hypot(Math.cos(e)*228-x,Math.sin(e)*228-z)<17))continue;if(Math.hypot(x+212,z+138)<14)continue;list.push([x,z,1+r()*1.2,r()])}
+  if(DEPOTS.some(s=>Math.hypot(s[0]-x,s[1]-z)<11)||SLOTS.some(s=>Math.hypot(s[0]-x,s[1]-z)<14)||ADVS.some(s=>Math.hypot(s[0]-x,s[1]-z)<16)||Object.values(EGG_A).some(e=>Math.hypot(Math.cos(e)*228-x,Math.sin(e)*228-z)<17)||[[-.55,272,34],[-1.1,268,22],[.05,305,20],[.8,276,20],[1.33,246,26]].some(([a,r,d])=>Math.hypot(Math.cos(Math.PI/2+a)*r-x,Math.sin(Math.PI/2+a)*r-z)<d))continue;if(Math.hypot(x+212,z+138)<14)continue;list.push([x,z,1+r()*1.2,r()])}
  const n=list.length,TI=6,tr=new THREE.InstancedMesh(UB,M(0x4a3020),n*2),gr=new THREE.InstancedMesh(UB,M(0x1d4434),n*TI*2),gr2=new THREE.InstancedMesh(UB,M(0x2b5d46),n*TI*2),tip=new THREE.InstancedMesh(UB,M(0x245040),n*TI*4),sn=new THREE.InstancedMesh(UB,snowM,n*(TI*6+1));
  const o=new THREE.Object3D();let gi=0,g2i=0,ti=0,si=0,tri=0;
  list.forEach(([x,z,s,rr],i)=>{const S=s*1.4,ry=rr*Math.PI*2;o.rotation.set(0,ry,0);o.position.set(x,BASE+.6*S,z);o.scale.set(.55*s,1.2*S,.55*s);o.updateMatrix();tr.setMatrixAt(tri++,o.matrix);
@@ -1218,7 +1218,7 @@ setInterval(save,15000);addEventListener('beforeunload',save);document.addEventL
 for(let i=0;i<gifts.length;i++){if(S.found.includes(i)){gifts[i].found=true;if(vox[id(gifts[i].x,gifts[i].y,gifts[i].z)]===7)vox[id(gifts[i].x,gifts[i].y,gifts[i].z)]=0}else makeGift(gifts[i])}
 if(S.finaleDone){COL[9].copy(WIN_LIT);COL[12].copy(SCR[12][0]);COL[13].copy(SCR[13][0])}
 for(let cy=0;cy<CY;cy++)for(let cz=0;cz<CZ;cz++)for(let cx=0;cx<CX;cx++)buildChunk(cx,cy,cz);
-S.decos.forEach(id=>placeDeco(id,false));
+S.decos.forEach(id=>placeDeco(id,false));if(S.relics&&S.relics.caracal&&!S.decos.includes('caracal')){S.decos.push('caracal');placeDeco('caracal',false)}
 
 /* ================= ЗВУК ================= */
 let AC=null,master,sfx,mus,verbIn,verbM,pink;
