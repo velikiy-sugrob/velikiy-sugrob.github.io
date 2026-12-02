@@ -1168,11 +1168,11 @@ const TOOLS0=[
  {n:'Сердце зимы',d:'Сама зима копает за вас.',r:8,dmg:950,iv:.2,blade:0x9fe6ff,handle:0xffffff,bw:1.6,bl:1.2,magic:true,c:16000000000}
 ];
 const TCOST=[0,150,900,3500,12000,160000,500000,3.6e6,1e7,2.7e7,9e7,2.4e8,6.6e8,1.8e9];
-const TRAD=[1.15,1.35,1.6,1.85,1.8,2.2,2.5,2.8,3.1,3.4,3.7,4,4.3,4.6],TIV=[.5,.47,.45,.43,.42,.4,.39,.38,.37,.36,.35,.34,.33,.32];
+const TRAD=[1.15,1.3,1.5,1.68,1.75,1.88,2,2.1,2.2,2.3,2.4,2.48,2.56,2.64],TIV=[.5,.47,.45,.43,.42,.4,.39,.38,.37,.36,.35,.34,.33,.32];
 const TOOLS=TOOLS0.map((t,i)=>Object.assign({},t,{c:Math.round(TCOST[i]*HARD),r:TRAD[i],iv:TIV[i]}));
 const UPG={
  pow:{n:'Закалка',ic:'u-pow',d:l=>`Сила удара <b>+${l*10}%</b>`,max:48,cost:l=>250*Math.pow(1.48,l),tab:'tool'},
- reach:{n:'Размах',ic:'u-reach',d:l=>`Ширина удара <b>+${l*4}%</b>`,max:19,cost:l=>700*Math.pow(1.75,l),tab:'tool'},
+ reach:{n:'Размах',ic:'u-reach',d:l=>`Ширина удара <b>+${l*2}%</b>`,max:19,cost:l=>700*Math.pow(1.75,l),tab:'tool'},
  speed:{n:'Ритм',ic:'u-speed',d:l=>`Удары чаще на <b>${Math.round(l*3.5)}%</b>`,max:17,cost:l=>500*Math.pow(1.7,l),tab:'tool'},
  luck:{n:'Удача',ic:'u-luck',d:l=>`Шанс удачного удара <b>${3+l}%</b>`,max:30,cost:l=>900*Math.pow(1.6,l),tab:'tool'},
  thermos:{n:'Термос',ic:'u-thermos',d:l=>`Комбо дольше и до <b>×${f2(1.5+l*.1)}</b>`,max:14,cost:l=>1500*Math.pow(2,l),tab:'tool'},
@@ -1208,7 +1208,7 @@ try{if(!localStorage.getItem(LS)){const o=JSON.parse(localStorage.getItem('velik
 const hadSave=!!savedVox;
 const L=k=>S.up[k]||0;
 const CL=k=>(S.charms&&S.charms[k])||0;
-const tool=()=>{const T=TOOLS[S.tool],th=EV.thaw>Date.now()/1000?2:1;return{th,r:T.r*(1+.04*L('reach'))*(1+.03*CL('star')),dmg:Math.round(T.dmg*(1+.1*L('pow'))*(1+.06*CL('ginger'))*(1+.25*PRES)*th),iv:T.iv*(1-.035*L('speed'))}};
+const tool=()=>{const T=TOOLS[S.tool],th=EV.thaw>Date.now()/1000?2:1;return{th,r:T.r*(1+.02*L('reach'))*(1+.015*CL('star')),dmg:Math.round(T.dmg*(1+.1*L('pow'))*(1+.06*CL('ginger'))*(1+.25*PRES)*th),iv:T.iv*(1-.035*L('speed'))}};
 function encVox(){const out=[];let cur=vox[0],run=0;for(let k=0;k<vox.length;k++){const v=vox[k];if(v===cur)run++;else{out.push(cur,run);cur=v;run=1}}out.push(cur,run);return out.join(',')}
 function decVox(s){const a=s.split(',').map(Number);let k=0;for(let i=0;i<a.length;i+=2){const t=a[i],n=a[i+1];for(let j=0;j<n;j++){vox[k]=t;hp[k]=hpAt(t,Math.floor(k/LAYERN),k%NX,Math.floor(k/NX)%NZ);k++}}
   for(let z=0;z<NZ;z++)for(let x=0;x<NX;x++){let y=NY-1;while(y>0&&!vox[id(x,y,z)])y--;top[z*NX+x]=vox[id(x,y,z)]?y+1:0}}
@@ -1624,7 +1624,6 @@ function poiList(){const o=[];if(!S.finaleDone){if(partsOK())o.push(['ball','⚽
   if(SPARK.on)o.push(['spark','✨',SPARK.x,surfAt(SPARK.x,SPARK.z)+1,SPARK.z]);
   if(sleigh&&sleigh.active&&!sleigh.caught){const q=sleigh.g.position;o.push(['sleigh','🛷',q.x,q.y,q.z])}
   for(const e of EVS)if(e.x!=null&&e.z!=null)o.push(['ev_'+e.id,e.ic,e.x,e.y!=null?e.y:surfAt(e.x,e.z),e.z]);
-  for(const e of EVS)if(e.id==='anon'&&e.box&&!e.opened)o.push(['anon','🕯️',e.x,e.y+1,e.z]);
   BEAC.forEach((B,i)=>o.push(['bc'+i,'🐾',B.m.position.x,surfAt(B.m.position.x,B.m.position.z)+1,B.m.position.z]));return o.slice(0,4)}
 function updPoi(){const list=started&&!tour&&!modalOpen&&!fin?poiList():[],used=new Set(),mob=innerWidth<760;
   const T0=(mob?84:80),B0=innerHeight-(mob?170:190),L0=30,R0=innerWidth-30,cx=innerWidth/2,cy=(T0+B0)/2;
@@ -1779,7 +1778,7 @@ function impact(){const T=tool(),s=stroke,now=performance.now()/1000;
   const r=digAt(c[0],c[1],c[2],T.r+(crit?.7:0),T.dmg*(crit?2:1),{toss:s.toss,crit,mult:cm*(crit?3:1)});
   lastDig={x:wX(c[0]),z:wZ(c[2])};
   if(L('echo')&&Math.random()<.02*L('echo')){const tt=s.toss,cc=c.slice(),pp=s.p.clone();setTimeout(()=>{const r2=digAt(cc[0],cc[1],cc[2],T.r*.9,T.dmg,{toss:tt,mult:cm});if(r2.n>0){const q=toScreen(pp.x,pp.y+.6,pp.z);popText(q.x,q.y-22,'Эхо! +'+fmt(r2.gain),false);try{tone(660,AC.currentTime,.03,.5,sfx);tone(990,AC.currentTime+.06,.02,.5,sfx)}catch(er){}}},150)}
-  if(S.relics.staff&&r.n>0){S.staffN=(S.staffN||0)+1;if(S.staffN%8===0){digAt(c[0],c[1],c[2],T.r*3,T.dmg*2,{toss:s.toss,mult:cm});for(let k=0;k<50;k++){const a=k/50*6.28;spawn({x:s.p.x,y:s.p.y+.2,z:s.p.z,vx:Math.cos(a)*10,vy:1.5,vz:Math.sin(a)*10,g:1,drag:2,life:.9,s:6,a:1,fade:'sin',c:[1.4,2.2,3.2]})}CAM.shake=.4}}
+  if(S.relics.staff&&r.n>0){S.staffN=(S.staffN||0)+1;if(S.staffN%8===0){digAt(c[0],c[1],c[2],T.r*2,T.dmg*2,{toss:s.toss,mult:cm});for(let k=0;k<50;k++){const a=k/50*6.28;spawn({x:s.p.x,y:s.p.y+.2,z:s.p.z,vx:Math.cos(a)*10,vy:1.5,vz:Math.sin(a)*10,g:1,drag:2,life:.9,s:6,a:1,fade:'sin',c:[1.4,2.2,3.2]})}CAM.shake=.4}}
   const soft=s.tt>=1&&s.tt<=4;
   if(r.n>0&&soft){combo=next;lastStrokeT=now;S.best=Math.max(S.best,combo);S.dqCombo=Math.max(S.dqCombo||0,combo)}else if(r.cracked&&soft){lastStrokeT=now}
   sndDig(r.n,r.ice,crit);if(r.n)sndCombo(combo);CAM.shake=crit?.35:Math.min(.12,.03+r.n*.002);
@@ -1823,6 +1822,7 @@ function pickVoxel(){ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray
     const a=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2);c[a]+=st[a];tm[a]+=td[a];n=[0,0,0];n[a]=-st[a];if(c[a]<0||c[a]>=MX[a])return null}return null}
 
 /* ================= ВВОД ================= */
+function hoverBuilding(){if(!started||modalOpen)return false;const L={lake:'fish',obs:'scope',bell:'bell'},T=[];for(const id in L){const g=landG[id];if(g&&HOTD[L[id]].on())T.push(g)}if(HOTD.mail.g)T.push(HOTD.mail.g);if(HOTD.feeder.g)T.push(HOTD.feeder.g);ray.setFromCamera(ndc,cam);return T.some(g=>ray.intersectObject(g,true).length>0)}
 function clickBuilding(){const T=[];const L={lake:'fish',obs:'scope',bell:'bell'};for(const id in L){const g=landG[id],k=L[id];if(g&&HOTD[k].on())T.push([g,k])}
   if(HOTD.mail.g)T.push([HOTD.mail.g,'mail']);if(HOTD.feeder.g)T.push([HOTD.feeder.g,'feeder']);if(!T.length)return false;
   ray.setFromCamera(ndc,cam);let best=null;for(const [g,k] of T){const h=ray.intersectObject(g,true)[0];if(h&&(!best||h.distance<best.d))best={d:h.distance,k}}
@@ -1841,6 +1841,7 @@ canvas.addEventListener('pointerdown',e=>{initAudio();setNdc(e);ptr.in=true;canv
     if(started&&!modalOpen){touchT=setTimeout(()=>{if(touches.size===1&&!ptr.pan){ptr.down=true;hasHit=!!(hit=pickVoxel());if(hasHit&&!stroke)startStroke()}},90)}return}
   if(e.button===2||e.button===1){ptr.pan=true;ptr.lx=e.clientX;ptr.ly=e.clientY;return}
   if(started&&!modalOpen){ptr.down=true;hasHit=!!(hit=pickVoxel());if(hasHit&&!stroke)startStroke()}});
+let hovT=0;canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!ptr.down&&performance.now()-hovT>120){hovT=performance.now();setNdc(e);canvas.style.cursor=hoverBuilding()?'pointer':''}});
 canvas.addEventListener('pointermove',e=>{setNdc(e);ptr.in=true;
   if(e.pointerType==='touch'&&touches.size===2&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const [a,b]=[...touches.values()];const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;panBy(mx-ptr.lx,my-ptr.ly);ptr.lx=mx;ptr.ly=my;CAM.tZoom=clamp(zoom0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0,.3,2);let dr=Math.atan2(b.y-a.y,b.x-a.x)-rot0;dr=Math.atan2(Math.sin(dr),Math.cos(dr));if(Math.abs(dr)>.12)CAM.tAng=ang0-(dr-Math.sign(dr)*.12);return}
   if(ptr.pan&&e.pointerType!=='touch'){panBy(e.clientX-ptr.lx,e.clientY-ptr.ly);ptr.lx=e.clientX;ptr.ly=e.clientY}});
@@ -1926,7 +1927,7 @@ const RELICS={
   compass:{e:'🧭',n:'Сердце компаса',d:'Все подарки рядом светятся сквозь снег, и каждый находка — на тир лучше.'},
   golem:{e:'⛄',n:'Снежный голем',d:'Огромный голем копает рядом с вами могучими ударами, пока вы работаете.'},
   caracal:{e:'🐈',n:'Золотой Каракал',d:'Золотая статуя «Золотой комерс» на празднике и снежинки ×3 навсегда.',on:()=>{if(!S.decos.includes('caracal')){S.decos.push('caracal');placeDeco('caracal',true)}}}};
-const CHARMS={bell:{n:'Колокольчик',e:'🔔',d:l=>`снежинки +${l*5}%`},mitt:{n:'Варежка удачи',e:'🧤',d:l=>`удачный удар +${l}%`},star:{n:'Звёздочка',e:'⭐',d:l=>`ширина удара +${l*3}%`},
+const CHARMS={bell:{n:'Колокольчик',e:'🔔',d:l=>`снежинки +${l*5}%`},mitt:{n:'Варежка удачи',e:'🧤',d:l=>`удачный удар +${l}%`},star:{n:'Звёздочка',e:'⭐',d:l=>`ширина удара +${f2(l*1.5)}%`},
   ginger:{n:'Пряник силы',e:'🍪',d:l=>`сила удара +${l*6}%`},whistle:{n:'Свисток эльфов',e:'📯',d:l=>`эльфы сильнее +${l*15}%`},compass:{n:'Компас',e:'🧭',d:l=>`фонарь +${l*10}%, подарки лучше +${l*2}%`},hourglass:{n:'Песочные часы',e:'⏳',d:l=>`бонусы дольше +${l*10}%`}};
 const CMAX=10;
 const ipm=()=>Math.max(120,Math.min(S.peak||0,S.ipmA||0));
@@ -2411,8 +2412,8 @@ function mystic(on){mystEl.classList.toggle('on',!!on)}
 function whisper(t){const w=document.createElement('div');w.className='whisper';w.textContent=t;document.body.appendChild(w);setTimeout(()=>w.remove(),4200)}
 const STR_NOTES=['Для того, кто копает.\nНе спеши. Гора помнит каждого.','Ты копаешь громко.\nМне это нравится.','Под снегом всегда\nчто-то ждёт.\nСегодня — это.','Я видел, как ты\nвыкопал первый кубик.\nПродолжай.','Не говори снеговику,\nчто я был здесь.','Холодно? Это пройдёт.\nА подарок останется.','Колокол звонит трижды.\nСчитай.'];
 function openStrangerGift(e,ev){if(e.opened)return;e.opened=true;S.evDone=(S.evDone||0)+1;const amt=giveFl(4+Math.random()*5);let extra='';if(Math.random()<.35){S.sack.r++;extra='\n+ драгоценный подарок в мешке'}else if(Math.random()<.5){S.sack.u++;extra='\n+ редкий подарок в мешке'}
-  S.strG=(S.strG||0)+1;burst(ev.clientX,ev.clientY);fanfare('r');const note=STR_NOTES[(S.strG-1)%STR_NOTES.length];
-  setTimeout(()=>showPaper(`${note}\n\n          — Снежный странник\n\nВнутри: ${fmt(amt)} ❄️${extra}`),350);e.until=nowS()+.5;save()}
+  S.strG=(S.strG||0)+1;const note=STR_NOTES[(S.strG-1)%STR_NOTES.length];try{nz(AC.currentTime,{f:2600,q:.5,lpf:5000,a:.02,d:.5,v:.05})}catch(er){}
+  showPaper(`${note}\n\n\nПод запиской: ${fmt(amt)} ❄️${extra}`);e.until=nowS()+.5;save()}
 /* ================= ВНЕЗАПНЫЕ СОБЫТИЯ ================= */
 const evBox=document.createElement('div');evBox.id='evt';evBox.className='ui';{const nt=document.createElement('div');nt.id='notif';document.body.appendChild(nt);const bn=$('#banner');if(bn)nt.appendChild(bn);nt.appendChild(evBox)}
 const EVS=[];let nextEv=nowS()+45,evI=0;
@@ -2451,36 +2452,21 @@ const EVDEF={
   avalanche:{w:2,go(){const[x,z]=nearP(10,22),y=surfAt(x,z);CAM.shake=.5;try{nz(AC.currentTime,{f:120,q:.4,lpf:400,a:.05,d:1.6,v:.25})}catch(er){}
       for(let k=0;k<160;k++){const a=Math.random()*6.28,r=Math.random()*6;spawn({x:x+Math.cos(a)*r,y:y+Math.random()*3,z:z+Math.sin(a)*r,vx:Math.cos(a)*4,vy:2+Math.random()*4,vz:Math.sin(a)*4,g:6,drag:.6,life:2+Math.random(),s:9,a:.8,grow:1,c:WHITE})}
       const sc=toScreen(x,y+2,z);const amt=giveFl(4,sc.in?sc.x:null,sc.y);banner('🏔️',`Сошла маленькая <b>лавина</b> — снег скатился сам · +${fmt(amt)} ❄️`);return evChip({id:'avalanche',ic:'🏔️',label:'Лавина',until:nowS()+3})}},
-  anon:{w:3,go(){const[x,z]=nearP(5,10),y=surfAt(x,z);let sx=x,sz=z;for(let k=0;k<16;k++){const a=Math.random()*6.28,tx=x+Math.cos(a)*18,tz=z+Math.sin(a)*18,sc=toScreen(tx,surfAt(tx,tz)+2,tz);if(sc.in&&sc.x>40&&sc.x<innerWidth-40&&sc.y>90&&sc.y<innerHeight-160){sx=tx;sz=tz;break}if(k===15){sx=tx;sz=tz}}
-      const fig=makeStranger();fig.g.position.set(sx,surfAt(sx,sz),sz);fig.g.rotation.y=Math.atan2(x-sx,z-sz);
-      const tag=document.createElement('div');tag.className='bub myst stag';tag.innerHTML='<span>❄️</span>Снежный странник';$('#bubbles').appendChild(tag);
-      const e=evChip({id:'anon',ic:'🕯️',label:'Подарок странника',until:nowS()+240,x,z,y,sx,sz,fig,tag,ph:'appear',t0:nowS(),box:null});e.el.style.display='none';
-      mystic(true);whisper('…снег закружился сам собой');try{const t0=AC.currentTime;[523,659,784,1047,1319].forEach((f,i)=>tone(f,t0+i*.18,.03,1.6,sfx))}catch(er){}
-      if(!S.strMet){S.strMet=1;setTimeout(()=>hint('stranger','❄️','Снежный странник','Иногда из метели выходит Снежный странник — добрый дух зимы. Он приносит подарок тем, кто много копает, и исчезает так же, как пришёл. Откройте его коробку — внутри всегда записка.'),2200)}return e},
-    upd(e,dt,t){const ns=nowS(),tt=ns-e.t0,F=e.fig,G=F.g;const yawTo=Math.atan2(e.x-e.sx,e.z-e.sz);
-      const setOp=o=>{F.mats.forEach(m=>{m.transparent=o<1;m.opacity=o});F.light.intensity=55*o};
-      if(e.ph==='appear'){const p=Math.min(1,tt/1.8);for(let k=0;k<6;k++){const a=t*7+k*1.05,r=2.2*(1-p)+.5;spawn({x:e.sx+Math.cos(a)*r,y:surfAt(e.sx,e.sz)+.3+k*.6*p+Math.random()*.4,z:e.sz+Math.sin(a)*r,vx:-Math.sin(a)*2,vy:.8,vz:Math.cos(a)*2,g:0,drag:1,life:.9,s:4,a:1,fade:'sin',c:[1.4,1.8,2.6]})}
-        G.scale.setScalar(1.3*(.2+.8*p));setOp(p);if(p>=1){e.ph='walk';e.tw=tt}}
-      else if(e.ph==='walk'){const p=Math.min(1,(tt-e.tw)/6),k=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,ex=e.x-1.8*Math.sin(yawTo),ez=e.z-1.8*Math.cos(yawTo),px=lerp(e.sx,ex,k),pz=lerp(e.sz,ez,k);
-        G.position.set(px,surfAt(px,pz),pz);G.rotation.y=yawTo;const sw=Math.sin(tt*6.5);F.legL.rotation.x=sw*.5;F.legR.rotation.x=-sw*.5;F.armR.rotation.x=-sw*.35;F.cloak.rotation.x=.05+Math.abs(sw)*.06;G.position.y+=Math.abs(sw)*.06;
-        if(Math.random()<dt*2.6){const m=bx(scene,.4,.04,.6,M(0xa9b4c8,{roughness:1}),px,surfAt(px,pz)+.03,pz,false);m.rotation.y=yawTo;FOOT.push({m,t:ns+90})}
-        if(p>=1){e.ph='place';e.tp=tt;F.legL.rotation.x=F.legR.rotation.x=F.armR.rotation.x=0}}
-      else if(e.ph==='place'){const q=Math.min(1,(tt-e.tp)/2),kn=Math.sin(Math.min(1,q*1.6)*Math.PI);F.body.position.y=-.45*kn;F.legL.rotation.x=-.9*kn;F.armR.rotation.x=-1.2*kn;
-        if(!e.box&&q>.45){const g=new THREE.Group(),wrap=M(0x2b4f86,{roughness:.55}),rib=M(0xe8eef8,{metalness:.6,roughness:.25});bx(g,1.3,1,1.3,wrap,0,.5,0);bx(g,1.38,.24,1.38,wrap,0,1.05,0);bx(g,.18,1.3,1.4,rib,0,.62,0);bx(g,1.4,1.3,.18,rib,0,.62,0);
-          for(const r of [-.5,.5]){const bw=bx(g,.5,.3,.14,rib,r*.6,1.32,0);bw.rotation.z=r*.8}const st=bx(g,.3,.3,.3,glowM(0xbfe4ff),0,1.45,0,false);
-          const glow=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,10),new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.85,1.4),transparent:true,opacity:.1,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.y=.6;g.add(glow);e.glow=glow;
-          g.position.set(e.x,e.y,e.z);g.scale.setScalar(1.2);scene.add(g);e.box=g;for(let k=0;k<30;k++){const a=Math.random()*6.28;spawn({x:e.x,y:e.y+1,z:e.z,vx:Math.cos(a)*2.6,vy:1+Math.random()*2.6,vz:Math.sin(a)*2.6,g:1.5,drag:1.2,life:1.4,s:4,a:1,fade:'sin',c:[1.3,2,3]})}
-          try{const t0=AC.currentTime;tone(784,t0,.03,2.5,sfx);tone(1175,t0+.22,.025,2.5,sfx);tone(1568,t0+.44,.02,2.5,sfx)}catch(er){}}
-        if(q>=1){F.body.position.y=0;F.legL.rotation.x=0;F.armR.rotation.x=0;e.ph='wave';e.tv=tt}}
-      else if(e.ph==='wave'){const q=(tt-e.tv)/1.6;F.armR.rotation.x=-2.6;F.armR.rotation.z=Math.sin(q*14)*.35;G.rotation.y=yawTo+Math.PI*.15;if(q>=1){F.armR.rotation.set(0,0,0);e.ph='fade';e.tf=tt;whisper('…и растаял в метели')}}
-      else if(e.ph==='fade'){const q=Math.min(1,(tt-e.tf)/1.8);setOp(1-q);G.position.y+=dt*.6;for(let k=0;k<5;k++)spawn({x:G.position.x+(Math.random()-.5)*1.4,y:G.position.y+Math.random()*4,z:G.position.z+(Math.random()-.5)*1.4,vx:3+Math.random()*2,vy:.6,vz:(Math.random()-.5),g:0,drag:.5,life:1.4,s:4,a:1,fade:'sin',c:[1.5,1.8,2.4]});
-        if(q>=1){scene.remove(G);e.fig=null;e.ph='wait';mystic(false);e.tag.remove();e.tag=null}}
-      if(e.tag&&e.fig){const sc=toScreen(G.position.x,G.position.y+5.6,G.position.z);e.tag.style.display=sc.in&&!modalOpen?'flex':'none';e.tag.style.left=sc.x+'px';e.tag.style.top=sc.y+'px'}
-      if(e.fig){F.lamp.rotation.y+=dt*1.5;F.scarf.rotation.z=Math.sin(t*3)*.15}
-      if(e.box){e.box.rotation.y=Math.sin(t*.6)*.12;e.glow.material.opacity=.08+.05*Math.sin(t*2);if(Math.random()<dt*4){const a=Math.random()*6.28;spawn({x:e.x+Math.cos(a)*1.3,y:e.y+.2,z:e.z+Math.sin(a)*1.3,vx:0,vy:.5,vz:0,g:0,drag:.4,life:1.6,s:3.5,a:1,fade:'sin',c:[1.1,1.8,3]})}
-        if(e.ph==='wait'&&!e.bub){const b=document.createElement('div');b.className='bub sleigh myst';b.innerHTML='<span>❄️</span>Подарок Снежного странника';$('#bubbles').appendChild(b);e.bub=b;b.onclick=ev=>{openStrangerGift(e,ev)}}
-        if(e.bub){const sc=toScreen(e.x,e.y+3.4,e.z);e.bub.style.display=sc.in&&!modalOpen?'flex':'none';e.bub.style.left=sc.x+'px';e.bub.style.top=sc.y+'px'}}},
-    end(e){if(e.fig)scene.remove(e.fig.g);if(e.tag)e.tag.remove();if(e.box)scene.remove(e.box);if(e.bub)e.bub.remove();mystic(false)}},
+  anon:{w:3,go(){const[x,z]=nearP(6,12),y=surfAt(x,z);
+      const g=new THREE.Group(),pap=M(0xb08a5a,{roughness:1}),str=M(0x5a4030,{roughness:1}),note=M(0xece4d0,{roughness:1});bx(g,1,.7,.8,pap,0,.35,0);bx(g,.08,.72,.84,str,0,.36,0);bx(g,1.04,.72,.08,str,0,.36,0);const n=bx(g,.5,.04,.36,note,.12,.73,.05);n.rotation.y=.4;
+      g.position.set(x,y,z);g.rotation.y=Math.random()*6.28;g.scale.setScalar(1.1);scene.add(g);
+      // следы: от коробки прочь, к лесу — откуда он пришёл
+      const a=Math.atan2(z,x)+(Math.random()-.5)*.5;for(let i=1;i<=14;i++){const fx=x+Math.cos(a)*i*1.3+(i%2?.3:-.3)*Math.sin(a),fz=z+Math.sin(a)*i*1.3-(i%2?.3:-.3)*Math.cos(a);const m=bx(scene,.4,.04,.65,M(0x9aa4b8,{roughness:1}),fx,surfAt(fx,fz)+.03,fz,false);m.rotation.y=-a+Math.PI/2;FOOT.push({m,t:nowS()+150})}
+      // он сам — у кромки леса, лицом к тебе. Заметишь — заметишь
+      let fig=null;{const a0=Math.atan2(CAM.target.z,CAM.target.x);for(let k=0;k<24;k++){const aa=a0+(Math.random()-.5)*1.4,r=255+Math.random()*45,fx=Math.cos(aa)*r,fz=Math.sin(aa)*r,sc=toScreen(fx,BASE+3,fz);
+        if(!sc.in||sc.x<innerWidth*.06||sc.x>innerWidth*.94||sc.y<innerHeight*.1||sc.y>innerHeight*.8)continue;if(Math.hypot(sc.x-innerWidth/2,sc.y-innerHeight/2)<innerWidth*.3)continue;
+        fig=makeWanderer();fig.g.position.set(fx,BASE,fz);fig.g.rotation.y=Math.atan2(CAM.target.x-fx,CAM.target.z-fz);fig.g.visible=true;fig.x=fx;fig.z=fz;break}}
+      const e=evChip({id:'anon',ic:'📜',label:'Записка',until:nowS()+300,x,z,y,box:g,fig,figUntil:nowS()+7+Math.random()*5});e.el.style.display='none';
+      const b=document.createElement('div');b.className='bub';b.innerHTML='<span>📜</span>Записка';$('#bubbles').appendChild(b);e.bub=b;b.onclick=ev=>openStrangerGift(e,ev);return e},
+    upd(e,dt,t){if(e.fig){const d=Math.hypot(CAM.target.x-e.fig.x,CAM.target.z-e.fig.z),sc=toScreen(e.fig.x,BASE+3,e.fig.z);
+        if(nowS()>e.figUntil&&!sc.in||nowS()>e.figUntil+8||d<70){scene.remove(e.fig.g);e.fig=null}}
+      const sc=toScreen(e.x,e.y+2.2,e.z);e.bub.style.display=sc.in&&!modalOpen?'flex':'none';e.bub.style.left=sc.x+'px';e.bub.style.top=sc.y+'px'},
+    end(e){if(e.fig)scene.remove(e.fig.g);if(e.box)scene.remove(e.box);if(e.bub)e.bub.remove()}},
   fawn:{w:2,go(){const g=new THREE.Group(),B=M(0xa8693a),Wt=M(0xf4ead8),D=M(0x2a1c14);bx(g,.7,.7,1.4,B,0,1.2,0);bx(g,.5,.55,.6,B,0,1.75,.8);bx(g,.3,.3,.35,Wt,0,1.62,1.12);bx(g,.1,.1,.06,D,0,1.68,1.3);
       for(const [sx,sz] of [[-.24,.5],[.24,.5],[-.24,-.5],[.24,-.5]])bx(g,.14,.9,.14,B,sx,.45,sz);for(let k=0;k<6;k++)bx(g,.12,.06,.12,Wt,(k%2?.2:-.2),1.56,-.4+k*.16,false);
       for(const sx of [-.22,.22]){bx(g,.08,.3,.08,D,sx,2.15,.75);bx(g,.16,.08,.22,B,sx*1.4,1.95,.7)}bx(g,.2,.2,.2,M(0xc9a23a,{metalness:.8,roughness:.3}),0,1.4,1.05);bx(g,.18,.22,.16,Wt,0,1.35,-.75);
@@ -2511,7 +2497,7 @@ const EVDEF={
     upd(e,dt,t){e.els.forEach((m,i)=>{m.position.y=Math.abs(Math.sin(t*6.3+i*.9))*.25;m.rotation.z=Math.sin(t*3+i)*.08})},
     end(e){scene.remove(e.g);const amt=giveFl(1.4);banner('🎶',`Колядки допеты · <b>+${fmt(amt)}</b> ❄️`)}},
   birds:{w:1,go(){try{for(let i=0;i<6;i++)tone([1319,1568,1760,2093][i%4],AC.currentTime+i*.18,.03,.8,sfx)}catch(er){}const amt=giveFl(.8);banner('🐦',`Снегири спели песенку · <b>+${fmt(amt)}</b> ❄️`);return evChip({id:'birds',ic:'🐦',label:'Песня снегирей',until:nowS()+4})}}};
-const EVH={fawn:['🦌','Оленёнок','Он потерялся. Нажмите «Проводить домой» — его мама отблагодарит.'],owl:['🦉','Снежная сова','Когда сова сядет, она может что-то обронить — нажмите на табличку.'],carol:['🎶','Колядки','Эльфы поют. Просто послушайте — в конце они поделятся снежинками.'],anon:['🕯️','Незнакомец','Кто-то в тёмном плаще иногда приходит к сугробу и оставляет подарки. Кто он — никто не знает.'],starfall:['🌠','Звездопад','Звёзды падают в сугроб и сами приносят снежинки. Просто копайте рядом.'],aurora:['🌌','Северное сияние','Пока горит сияние, все снежинки ×1,5. Таймер — в полоске сверху.'],thaw:['🌤️','Оттепель','Снег мягкий: удары вдвое сильнее, но только 30 секунд.'],vein:['💠','Ледяная жила','Копайте там, где искрится голубым: снежинок вчетверо больше.'],
+const EVH={fawn:['🦌','Оленёнок','Он потерялся. Нажмите «Проводить домой» — его мама отблагодарит.'],owl:['🦉','Снежная сова','Когда сова сядет, она может что-то обронить — нажмите на табличку.'],carol:['🎶','Колядки','Эльфы поют. Просто послушайте — в конце они поделятся снежинками.'],starfall:['🌠','Звездопад','Звёзды падают в сугроб и сами приносят снежинки. Просто копайте рядом.'],aurora:['🌌','Северное сияние','Пока горит сияние, все снежинки ×1,5. Таймер — в полоске сверху.'],thaw:['🌤️','Оттепель','Снег мягкий: удары вдвое сильнее, но только 30 секунд.'],vein:['💠','Ледяная жила','Копайте там, где искрится голубым: снежинок вчетверо больше.'],
   hare:['🐇','Заяц','Нажмите «Угостить зайца», пока он не убежал: питомцу достанутся угощения.'],letter:['✉️','Письмо снегиря','Выкопайте нужное число кубиков до конца таймера — получите подарок в мешок.'],golden:['✨','Золотой снег','Удачные удары (×3 снежинок) выпадают гораздо чаще.'],};
 function updEvents(dt,t){const ns=nowS();
   for(let i=EVS.length-1;i>=0;i--){const e=EVS[i],D=EVDEF[e.id];if(D.upd)D.upd(e,dt,t);if(ns>=e.until){D.end&&D.end(e);e.el.remove();EVS.splice(i,1)}else evText(e)}
