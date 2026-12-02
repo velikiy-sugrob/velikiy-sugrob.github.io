@@ -1908,7 +1908,7 @@ function applyReward(w){
   if(w.type==='hat'){if(!S.hats.includes(w.id))S.hats.push(w.id);S.petCfg.hat=w.id;rebuildPet();renderPortrait();pet.react=1.5;heart(pet.x,pet.y+2,pet.z,PINK,10);banner('🎀',`${PN()} в обновке: <b>${HATS[w.id].n}</b>`)}
   if(w.type==='flakes'){S.flakes+=w.amt;S.earned+=w.amt;if(!w.quiet)flyFlakes(innerWidth/2,innerHeight/2,8)}
   if(w.type==='treat'){S.inv.food+=w.amt;S.inv.cocoa+=w.amt;heart(pet.x,pet.y+1.6,pet.z,PINK,10)}
-  if(w.type==='blizz'){blizzardUntil=Math.max(blizzardUntil,nowS())+w.amt;if(w.quiet)return;banner('🌨️','Метель! Снежинки <b>×2</b>')}
+  if(w.type==='blizz'){blizzardUntil=Math.max(blizzardUntil,nowS())+w.amt;if(w.quiet)return;banner('🌨️','Метель! Снежинки <b>×2</b>, сугроб засыпает свежим снегом')}
   if(w.type==='gold'){goldUntil=Math.max(goldUntil,nowS())+w.amt;banner('✨','Золотая лопата: удачные удары чаще')}
   if(w.type==='deco'){S.decos.push(w.id);if(w.quiet){placeDeco(w.id,false);banner(w.e,`На празднике новая постройка: <b>${w.n}</b>`)}else{const g=placeDeco(w.id,true);if(g)startTour(g.position,w.id);else{banner('🌌','Над сугробом зажглось <b>северное сияние</b>');chime()}}if(w.id==='casino')updCasinoBtn()}
   save();renderFest()}
@@ -1971,7 +1971,22 @@ const drops=[];
 function updDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;const p=Math.min(1,d.t/1.6);d.g.position.lerpVectors(d.a,d.b,easeIn(p));d.g.position.y+=Math.sin(p*Math.PI)*4;d.g.rotation.y+=dt*5;
   if(Math.random()<.7)spawn({x:d.g.position.x,y:d.g.position.y,z:d.g.position.z,vx:0,vy:0,vz:0,g:0,drag:1,life:.8,s:5,a:1,fade:'sin',c:GOLD});
   if(p>=1){scene.remove(d.g);drops.splice(i,1);puff(d.b.x,d.b.y,d.b.z,8,14);const r=Math.random(),tier=r<.75?'u':'r';S.sack[tier]++;chime();pet.react=1.5;const sc=toScreen(d.b.x,d.b.y,d.b.z);giftFly(sc.x,sc.y,tier);banner('🛷',`Подарок из саней в мешке: <b>${RAR[tier].n.toLowerCase()}</b>`)}}}
-function startBlizzard(sec){blizzardUntil=Math.max(blizzardUntil,nowS())+sec;banner('🌨️','Началась метель! Пока метёт, снежинки <b>×2</b>')}
+function startBlizzard(sec){blizzardUntil=Math.max(blizzardUntil,nowS())+sec;banner('🌨️','Началась метель! Пока метёт, снежинки <b>×2</b>, а сугроб засыпает новым слоем')}
+/* метель оставляет после себя один слой свежего снега */
+const BZ={on:false,groups:null,i:0,pass:0,acc:0,done:null,until:0,added:0};
+function bzBegin(){BZ.on=true;BZ.until=blizzardUntil;const n=CX*CZ;BZ.groups=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[BZ.groups[i],BZ.groups[j]]=[BZ.groups[j],BZ.groups[i]]}
+  BZ.i=0;BZ.pass=0;BZ.acc=0;BZ.added=0;BZ.done=new Uint8Array(NX*NZ)}
+function bzFillGroup(gi,frac){const gx=gi%CX,gz=Math.floor(gi/CX);let any=false;
+  for(let z=gz*CH;z<gz*CH+CH;z++)for(let x=gx*CH;x<gx*CH+CH;x++){const c=z*NX+x;if(BZ.done[c])continue;if(Math.random()>frac)continue;BZ.done[c]=1;
+    if(!canDig(x,z)||(x>=WS.x0-3&&x<=WS.x1+3&&z>=WS.z0-3&&z<=WS.z1+3))continue;const ty=top[c];if(ty<=0||ty>=NY-2)continue;const below=vox[id(x,ty-1,z)];if(!below||below>=7&&below!==19)continue;
+    const k=id(x,ty,z);vox[k]=1;hp[k]=hpAt(1,ty,x,z);top[c]=ty+1;markDirty(x,ty,z);BZ.added++;any=true}
+  return any}
+function updBlizzSnow(dt){const ns=nowS();if(ns<blizzardUntil){if(!BZ.on||blizzardUntil>BZ.until+1&&BZ.pass>=3)bzBegin();BZ.until=blizzardUntil}
+  if(!BZ.on)return;const left=Math.max(1,BZ.until-ns);BZ.acc+=dt;if(BZ.acc<.2)return;BZ.acc=0;
+  const n=BZ.groups.length,remain=(3-BZ.pass)*n-BZ.i;if(remain<=0){BZ.on=ns<blizzardUntil;if(!BZ.on&&BZ.added>200&&!S.bzSeen){S.bzSeen=1;hint('bzsnow','🌨️','Метель оставила снег','Пока мела метель, на сугроб лёг новый слой свежего снега. Он мягкий — копается легко.')}return}
+  const k=Math.min(remain,Math.max(2,Math.ceil(remain/(left*5))));const frac=[.4,.66,1][BZ.pass];
+  for(let j=0;j<k;j++){bzFillGroup(BZ.groups[BZ.i],frac);BZ.i++;if(BZ.i>=n){BZ.i=0;BZ.pass++;if(BZ.pass>=3)break}}
+  if(ns>=blizzardUntil&&BZ.pass<3){/* метель кончилась — досыпаем быстро */for(let j=0;j<12&&BZ.pass<3;j++){bzFillGroup(BZ.groups[BZ.i],1);BZ.i++;if(BZ.i>=n){BZ.i=0;BZ.pass++}}}}
 function firework(x,z){const y0=BASE+2,h=40+Math.random()*25;const cols=[[3,1,.8],[3,2.4,1],[1,2.8,1.6],[1.2,1.8,3.2],[2.8,1.2,3]],c=cols[Math.floor(Math.random()*cols.length)];
   const rocket={x,z,y:y0,h,c,t:0};rockets.push(rocket)}
 const rockets=[];
@@ -2881,7 +2896,7 @@ let shF=0;function frameInner(now){perfTick(now-last);if(MOBILE&&(shF++&1)===0)r
   gust=Math.max(0,gust-rdt*.25);if(Math.random()<rdt*(bl?.3:.05)){gust=1;windDir=Math.random()*6.28}snowL.forEach(m=>m.uniforms.uWind.value=Math.sin(t*.13)*.4+gust*(bl?3:1.4));
   if(gust>.25&&Math.random()<gust*rdt*(bl?120:40)){const a=Math.random()*6.28,r=Math.random()*36,x=CAM.target.x+Math.cos(a)*r,z=CAM.target.z+Math.sin(a)*r;spawn({x,y:groundY(x,z)+.1,z,vx:Math.cos(windDir)*(5+Math.random()*4),vy:.3,vz:Math.sin(windDir)*(5+Math.random()*4),g:.1,drag:.3,life:1.6+Math.random()*1.2,s:3,a:.5,ground:true,c:WHITE})}
   if(started&&ptr.in&&!ptr.pan&&!tour){const h=pickVoxel();hasHit=!!h;if(h)hit=h}else hasHit=false;
-  if(started&&!modalOpen){physAcc+=rdt;while(physAcc>=.05){physAcc-=.05;landPuffs=0;physTick()}}if(started)flushDirty(10);if(started&&!modalOpen)S.playSec=(S.playSec||0)+rdt;
+  if(started&&!modalOpen){physAcc+=rdt;while(physAcc>=.05){physAcc-=.05;landPuffs=0;physTick()}}if(started){if(!modalOpen)updBlizzSnow(rdt);flushDirty(10)}if(started&&!modalOpen)S.playSec=(S.playSec||0)+rdt;
   updElfTags();updPoi();if(started&&!modalOpen){updElves(dt,t);updPet(dt,t);const P=S.pet,dec=rdt/11*(1-.05*L('boots'))*(hasPerk(12)?.8:1);P.food=Math.max(0,P.food-dec);P.warm=Math.max(0,P.warm-dec*1.1);P.joy=Math.max(0,P.joy-dec*.9);playCd=Math.max(0,playCd-rdt)}
   else if(!started)updPet(dt,t);
   if(started)updTour(rdt);if(started&&!modalOpen){updEvents(dt,t);updMyst(dt,t);updLand(dt,t);updPetPerks(dt,t);pumpH()}if(started)updHot(dt);if(started&&!modalOpen){updResidents(dt,t);updGolem(dt,t);updBirds(dt,t);updVibe(dt,t);updSpark(dt,t);updGiftFall(dt);updNight(dt);updEggs(dt,t);updParts(dt,t);updSleigh(dt,t);updDrops(dt);updRockets(dt);updFinale(rdt,t);
@@ -2943,7 +2958,7 @@ $('#start').onclick=()=>{initAudio();
   if(!hadSave&&!S.petMade){intro.classList.add('hide');openPetEditor(true,()=>{S.petMade=true;save();startRoom(()=>beginGame(true))})}else beginGame(false)};
 $('#roomGo').onclick=endRoom;$('#roomSkip').onclick=endRoom;
 requestAnimationFrame(frame);setTimeout(()=>$('#load').classList.add('hide'),200);
-window.__pop={EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
+window.__pop={startBlizzard,BZ,EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
 </script>
 <div id="roomUI"><div class="vign"></div><p id="roomSub"></p><button class="btn" id="roomGo">Идти копать</button><button id="roomSkip">Пропустить</button></div><div id="roomFade"></div>
 </body>
