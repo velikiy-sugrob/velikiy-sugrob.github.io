@@ -1307,17 +1307,28 @@ const wheelGeo=r=>{const g=new THREE.CylinderGeometry(r,r,1,10);g.rotateZ(Math.P
 let NIGHT=0;const HL=[];const hlCone=new THREE.ConeGeometry(.85,6,16,1,true);hlCone.translate(0,-3,0);hlCone.rotateX(-Math.PI/2);
 const hlPool=new THREE.PlaneGeometry(2,2);hlPool.rotateX(-Math.PI/2);const hlTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function nightTarget(){if(S.dbgNight!=null)return S.dbgNight;const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=18.5||h<6.5?1:h>=17.5?h-17.5:h<7.5?7.5-h:0}
+const beamMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  uniforms:{op:{value:0},col:{value:new THREE.Color(1,.82,.52)}},
+  vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform float op;uniform vec3 col;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float along=pow(clamp(vUv.y,0.,1.),2.2);float edge=pow(abs(dot(normalize(vN),normalize(vV))),2.);float a=op*along*edge;gl_FragColor=vec4(col*a,a);}'});
+const HLS=[];let hlsOn=false;
+function ensureHLS(){if(hlsOn)return;hlsOn=true;const n=MOBILE?3:4;for(let i=0;i<n;i++){const L=new THREE.SpotLight(0xffd29a,0,38,.72,.85,1.1);L.target=new THREE.Object3D();
+  if(!MOBILE&&i<2){L.castShadow=true;L.shadow.mapSize.set(512,512);L.shadow.bias=-.0015;L.shadow.normalBias=.05;L.shadow.camera.near=.5;L.shadow.camera.far=30}scene.add(L,L.target);HLS.push(L)}}
 function addHeadlights(V){const g=V.g,sc=g.scale.x;g.scale.setScalar(1);g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);g.scale.setScalar(sc);
   const fz=bb.max.z,hy=bb.min.y+(bb.max.y-bb.min.y)*.32,hw=(bb.max.x-bb.min.x)*.32;
-  const lamp=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.95,.8)}),beam=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.86,.55),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),
+  const lamp=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.95,.8)}),beam=beamMat(),
     pool=new THREE.MeshBasicMaterial({map:hlTex,color:new THREE.Color(1,.78,.45),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   for(const sx of [-hw,hw]){const l=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.05),lamp);l.position.set(sx,hy,fz+.01);g.add(l);
-    const c=new THREE.Mesh(hlCone,beam);c.position.set(sx,hy,fz+.03);c.rotation.x=.18;c.scale.setScalar(.55);c.renderOrder=3;g.add(c)}
+    const c=new THREE.Mesh(hlCone,beam);c.position.set(sx,hy,fz+.03);c.rotation.x=.22;c.scale.set(.75,.75,1.05);c.renderOrder=3;g.add(c)}
   const p=new THREE.Mesh(hlPool,pool);p.position.set(0,bb.min.y+.06,fz+2.6);p.scale.set(1.2,1,2.0);p.renderOrder=3;g.add(p);
-  V.hl={lamp,beam,pool};HL.push(V.hl)}
+  V.hl={lamp,beam,pool,V,lp:new THREE.Vector3(0,hy,fz+.15),lt:new THREE.Vector3(0,hy-2.6,fz+14)};HL.push(V.hl)}
 function updNight(dt){const tg=nightTarget();NIGHT+=(tg-NIGHT)*Math.min(1,dt*.8);const n=NIGHT;
-  hemi.intensity=1-.42*n;moon.intensity=2.5-1.1*n;warm.intensity=.5-.3*n;
-  for(const h of HL){h.beam.opacity=.05*n;h.pool.opacity=.5*n;h.lamp.color.setRGB(1+2.2*n,.95+1.9*n,.8+1.3*n)}}
+  hemi.intensity=1-.62*n;moon.intensity=2.5-1.7*n;warm.intensity=.5-.35*n;
+  for(let i=HL.length-1;i>=0;i--){const h=HL[i];if(!h.V.g.parent){HL.splice(i,1);continue}h.beam.uniforms.op.value=.22*n;h.pool.opacity=(hlsOn?.12:.5)*n;h.lamp.color.setRGB(1+2.6*n,.95+2.2*n,.8+1.5*n)}
+  if(n>.02)ensureHLS();if(!hlsOn)return;
+  const cand=HL.filter(h=>h.V.g.visible!==false).map(h=>{h.V.g.getWorldPosition(_hv);return[Math.hypot(_hv.x-CAM.target.x,_hv.z-CAM.target.z),h]}).sort((a,b)=>a[0]-b[0]);
+  HLS.forEach((L,i)=>{const c=cand[i];if(!c||n<.02){L.intensity=0;return}const h=c[1];h.V.g.localToWorld(L.position.copy(h.lp));h.V.g.localToWorld(L.target.position.copy(h.lt));L.target.updateMatrixWorld();L.intensity=42*n})}
+const _hv=new THREE.Vector3();
 function makeVehicle(tier){const g=new THREE.Group(),V={g,wheels:[],treads:[],blade:null,rotor:null,chute:null,ex:null,veh:true,tier};
   const tire=M(0x22252c,{roughness:.9}),rim=M(0xb8bcc6,{metalness:.6,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x9ac8ff,transparent:true,opacity:.35,roughness:.1});
   const wheel=(r,w,x,y,z)=>{const m=new THREE.Mesh(wheelGeo(r),tire);m.scale.set(w,1,1);m.position.set(x,y,z);m.castShadow=true;g.add(m);const c=new THREE.Mesh(new THREE.BoxGeometry(w*1.05,r*.6,r*.6),rim);m.add(c);c.scale.set(1/w,1,1);V.wheels.push({m,r});return m};
