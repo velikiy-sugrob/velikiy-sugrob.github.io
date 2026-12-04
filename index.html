@@ -1300,7 +1300,7 @@ const SONGS=[
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};const freq=s=>{const m=s.match(/^([A-G])(#?)(\d)$/);return 440*Math.pow(2,(NOTE[m[1]]+(m[2]?1:0)+(+m[3]+1)*12-69)/12)};
 const SP=SONGS.map(s=>{const a=s.n.split(' '),o=[];for(let i=0;i<a.length;i+=2)o.push([freq(a[i]),+a[i+1]]);return{t:s.t,root:freq(s.k+'3'),notes:o}});
 let mS=0,mI=0,mN=0,mBus,pad=null;
-function padOn(root,t){padOff(t);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+3);const hp_=AC.createBiquadFilter();hp_.type='highpass';hp_.frequency.value=220;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;g.connect(hp_);hp_.connect(lp);lp.connect(mus);send(lp,.6,true);
+function padOn(root,t){padOff(t);return;/* фоновый гул убран — только мелодия и тишина */const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+3);const hp_=AC.createBiquadFilter();hp_.type='highpass';hp_.frequency.value=220;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;g.connect(hp_);hp_.connect(lp);lp.connect(mus);send(lp,.6,true);
   const os=[root,root*1.498,root*2,root*2.52].map((f,i)=>{const o=AC.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=i%2?5:-5;const og=AC.createGain();og.gain.value=i===3?.35:1;o.connect(og);og.connect(g);o.start(t);return o});pad={g,os}}
 function padOff(t){if(!pad)return;const p=pad;pad=null;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(p.g.gain.value,t);p.g.gain.linearRampToValueAtTime(0,t+2.5);p.os.forEach(o=>o.stop(t+2.6))}
 /* музыка как в старом Майнкрафте: пьеса — долгая тишина — пьеса. Колядки чередуются со спокойным «пианино» */
