@@ -830,7 +830,7 @@ let voxVer=0;function markDirty(x,y,z){voxVer++;for(let dx=-1;dx<=1;dx+=2){const
   for(let dz=-1;dz<=1;dz+=2){const zz=z+dz;if(zz>=0&&zz<NZ&&Math.floor(zz/CH)!==Math.floor(z/CH))dirty.add((Math.floor(y/CH)*CZ+Math.floor(zz/CH))*CX+Math.floor(x/CH))}
   for(let dy=-1;dy<=1;dy+=2){const yy=y+dy;if(yy>=0&&yy<NY&&Math.floor(yy/CH)!==Math.floor(y/CH))dirty.add((Math.floor(yy/CH)*CZ+Math.floor(z/CH))*CX+Math.floor(x/CH))}
   dirty.add((Math.floor(y/CH)*CZ+Math.floor(z/CH))*CX+Math.floor(x/CH))}
-function flushDirty(limit=1e9){let n=0;for(const ci of dirty){if(n++>=limit)break;dirty.delete(ci);buildChunk(ci%CX,Math.floor(ci/(CX*CZ)),Math.floor(ci/CX)%CZ)}}
+function flushDirty(limit=1e9,budget=1e9){let n=0;const t0=performance.now();for(const ci of dirty){if(n++>=limit)break;if(n>1&&performance.now()-t0>budget)break;dirty.delete(ci);buildChunk(ci%CX,Math.floor(ci/(CX*CZ)),Math.floor(ci/CX)%CZ)}}
 
 /* ---- физика снега: ничего не висит, склоны осыпаются ---- */
 const active=new Set();
@@ -2081,11 +2081,11 @@ function bzFillGroup(gi,frac){const gx=gi%CX,gz=Math.floor(gi/CX);let any=false;
     const k=id(x,ty,z);vox[k]=1;hp[k]=hpAt(1,ty,x,z);top[c]=ty+1;markDirty(x,ty,z);BZ.added++;any=true}
   return any}
 function updBlizzSnow(dt){const ns=nowS();if(ns<blizzardUntil){if(!BZ.on||blizzardUntil>BZ.until+1&&BZ.pass>=3)bzBegin();BZ.until=blizzardUntil}
-  if(!BZ.on)return;const left=Math.max(1,BZ.until-ns);BZ.acc+=dt;if(BZ.acc<.2)return;BZ.acc=0;
+  if(!BZ.on)return;const left=Math.max(1,BZ.until-ns);BZ.acc+=dt;if(BZ.acc<.2)return;BZ.acc=0;if(dirty.size>24)return;/* не заваливаем перестройку кусков — без фризов */
   const n=BZ.groups.length,remain=(3-BZ.pass)*n-BZ.i;if(remain<=0){BZ.on=ns<blizzardUntil;if(!BZ.on&&BZ.added>200&&!S.bzSeen){S.bzSeen=1;hint('bzsnow','🌨️','Метель оставила снег','Пока мела метель, на сугроб лёг новый слой свежего снега. Он мягкий — копается легко.')}return}
-  const k=Math.min(remain,Math.max(2,Math.ceil(remain/(left*5))));const frac=[.4,.66,1][BZ.pass];
+  const k=Math.min(remain,4,Math.max(1,Math.ceil(remain/(left*5))));const frac=[.4,.66,1][BZ.pass];
   for(let j=0;j<k;j++){bzFillGroup(BZ.groups[BZ.i],frac);BZ.i++;if(BZ.i>=n){BZ.i=0;BZ.pass++;if(BZ.pass>=3)break}}
-  if(ns>=blizzardUntil&&BZ.pass<3){/* метель кончилась — досыпаем быстро */for(let j=0;j<12&&BZ.pass<3;j++){bzFillGroup(BZ.groups[BZ.i],1);BZ.i++;if(BZ.i>=n){BZ.i=0;BZ.pass++}}}}
+  if(ns>=blizzardUntil&&BZ.pass<3){/* метель кончилась — досыпаем быстро */for(let j=0;j<3&&BZ.pass<3;j++){bzFillGroup(BZ.groups[BZ.i],1);BZ.i++;if(BZ.i>=n){BZ.i=0;BZ.pass++}}}}
 function firework(x,z){const y0=BASE+2,h=40+Math.random()*25;const cols=[[3,1,.8],[3,2.4,1],[1,2.8,1.6],[1.2,1.8,3.2],[2.8,1.2,3]],c=cols[Math.floor(Math.random()*cols.length)];
   const rocket={x,z,y:y0,h,c,t:0};rockets.push(rocket)}
 const rockets=[];
@@ -2132,7 +2132,7 @@ function renderShop(){const T=TOOLS[S.tool],nt=TOOLS[S.tool+1],eff=tool();let h=
 const TREQ=[[0,0],[0,0],[2,0],[5,0],[8,0],[20,200],[28,600],[37,1500],[47,3500],[57,7000],[67,12000],[78,20000],[89,30000],[100,45000]];
 const toolOk=i=>{const q=TREQ[i]||[0,0];return S.deep>=q[0]&&(S.cry||0)>=q[1]};
 function affordable(tab){let n=0;if(tab==='tool'){const nt=TOOLS[S.tool+1];if(nt&&S.flakes>=nt.c&&toolOk(S.tool+1))n++}for(const k of UKEYS){const u=UPG[k];if(u.tab===tab&&L(k)<capOf(k)&&S.flakes>=u.cost(L(k)))n++}return n}
-function updShop(){document.querySelectorAll('[data-land]').forEach(b=>b.disabled=S.flakes<+b.dataset.cost);document.querySelectorAll('[data-buy]').forEach(b=>b.disabled=S.flakes<+b.dataset.cost||(b.dataset.buy==='tool'&&!toolOk(S.tool+1)));const a=affordable('tool'),b=affordable('help'),ln=(()=>{let n=0;for(const l of LAND){const st=(S.land||{})[l.id]||0;if(st<l.st.length&&S.flakes>=landCost(l,st))n++}return n})();try{document.querySelector('[data-tab="land"]').classList.toggle('has',ln>0);$('#tb2').textContent=ln}catch(e){}
+let shopSig='';function updShop(){{const sig=shopTab+'|'+S.tool+'|'+(S.cry||0)+'|'+S.deep;if(sig!==shopSig){const first=!shopSig;shopSig=sig;if(!first&&shopTab==='tool'&&!$('#shop').classList.contains('closed')){renderShop();return}}}document.querySelectorAll('[data-land]').forEach(b=>b.disabled=S.flakes<+b.dataset.cost);document.querySelectorAll('[data-buy]').forEach(b=>b.disabled=S.flakes<+b.dataset.cost||(b.dataset.buy==='tool'&&!toolOk(S.tool+1)));const a=affordable('tool'),b=affordable('help'),ln=(()=>{let n=0;for(const l of LAND){const st=(S.land||{})[l.id]||0;if(st<l.st.length&&S.flakes>=landCost(l,st))n++}return n})();try{document.querySelector('[data-tab="land"]').classList.toggle('has',ln>0);$('#tb2').textContent=ln}catch(e){}
   $('#dShop').classList.toggle('has',a+b>0);$('#shopBadge').textContent=a+b;document.querySelector('[data-tab="tool"]').classList.toggle('has',a>0);$('#tb0').textContent=a;document.querySelector('[data-tab="help"]').classList.toggle('has',b>0);$('#tb1').textContent=b}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{shopTab=t.dataset.tab;if(shopTab==='land')hint('land','🏘️','Окрестности','Здесь за снежинки можно обустроить мир вокруг сугроба. Каждая ступень что-то строит и навсегда даёт +2% снежинок.');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));tick();renderShop()});
 $('#shopList').addEventListener('click',e=>{const lb=e.target.closest('[data-land]');if(lb&&!lb.disabled){const l=LMAP[lb.dataset.land],c=+lb.dataset.cost;if(S.flakes<c)return;S.flakes-=c;shown=Math.min(shown,S.flakes);S.land[l.id]=(S.land[l.id]||0)+1;l.build(S.land[l.id]);if(l.id==='lake'&&S.land.lake===2)hint('fish','🎣','Подлёдная рыбалка','Подведите камеру к домику на озере и нажмите «Порыбачить». Когда клюнет — быстро жмите «Подсечь!».');if(l.id==='obs'&&S.land.obs===2)hint('scope','🔭','Телескоп','Приблизьте камеру к обсерватории и посмотрите в телескоп.');if(l.id==='bell'&&S.land.bell===2)hint('bellh','🔔','Колокол','У колокольни можно позвонить в колокол.');chime();banner(l.e,`${l.n}: <b>${l.st[S.land[l.id]-1]}</b>`);renderShop();save();return}const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;const c=+b.dataset.cost;if(S.flakes<c)return;if(b.dataset.buy==='tool'&&!toolOk(S.tool+1))return;if(b.dataset.buy!=='tool'&&L(b.dataset.buy)>=capOf(b.dataset.buy))return;S.flakes-=c;if(b.dataset.buy==='tool'){S.cry-=(TREQ[S.tool+1]||[0,0])[1]}shown=Math.min(shown,S.flakes);const k=b.dataset.buy;
@@ -3044,7 +3044,7 @@ let shF=0;function frameInner(now){perfTick(now-last);if((shF++&1)===0||CAM.shak
   gust=Math.max(0,gust-rdt*.25);if(Math.random()<rdt*(bl?.3:.05)){gust=1;windDir=Math.random()*6.28}snowL.forEach(m=>m.uniforms.uWind.value=Math.sin(t*.13)*.4+gust*(bl?3:1.4));
   if(gust>.25&&Math.random()<gust*rdt*(bl?120:40)){const a=Math.random()*6.28,r=Math.random()*36,x=CAM.target.x+Math.cos(a)*r,z=CAM.target.z+Math.sin(a)*r;spawn({x,y:groundY(x,z)+.1,z,vx:Math.cos(windDir)*(5+Math.random()*4),vy:.3,vz:Math.sin(windDir)*(5+Math.random()*4),g:.1,drag:.3,life:1.6+Math.random()*1.2,s:3,a:.5,ground:true,c:WHITE})}
   if(started&&ptr.in&&!ptr.pan&&!tour){const h=pickVoxel();hasHit=!!h;if(h)hit=h}else hasHit=false;
-  if(started&&!modalOpen){physAcc+=rdt;while(physAcc>=.05){physAcc-=.05;landPuffs=0;physTick()}}if(started){if(!modalOpen)updBlizzSnow(rdt);flushDirty(10)}if(started&&!modalOpen)S.playSec=(S.playSec||0)+rdt;
+  if(started&&!modalOpen){physAcc+=rdt;while(physAcc>=.05){physAcc-=.05;landPuffs=0;physTick()}}if(started){if(!modalOpen)updBlizzSnow(rdt);flushDirty(10,MOBILE?4:6)}if(started&&!modalOpen)S.playSec=(S.playSec||0)+rdt;
   updElfTags();updPoi();if(started&&!modalOpen){updElves(dt,t);updPet(dt,t);const P=S.pet,dec=rdt/11*(1-.05*L('boots'))*(hasPerk(12)?.8:1);P.food=Math.max(0,P.food-dec);P.warm=Math.max(0,P.warm-dec*1.1);P.joy=Math.max(0,P.joy-dec*.9);playCd=Math.max(0,playCd-rdt)}
   else if(!started)updPet(dt,t);
   if(started)updTour(rdt);if(started&&!modalOpen){updEvents(dt,t);updMyst(dt,t);updLand(dt,t);updPetPerks(dt,t);pumpH()}if(started)updHot(dt);if(started&&!modalOpen){updResidents(dt,t);updGolem(dt,t);updBirds(dt,t);updVibe(dt,t);updSpark(dt,t);updGiftFall(dt);updNight(dt);updEggs(dt,t);updParts(dt,t);updSleigh(dt,t);updDrops(dt);updRockets(dt);updFinale(rdt,t);
