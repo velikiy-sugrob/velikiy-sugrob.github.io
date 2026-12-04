@@ -503,8 +503,21 @@ button{touch-action:manipulation}
 @media (max-width:720px){#notif{top:calc(96px + env(safe-area-inset-top))}}
 #fps{position:fixed;left:10px;bottom:10px;z-index:50;font:600 12px/1 Inter,monospace;color:#fff;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;pointer-events:none}#fps.on{display:block}
 </style>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+(function(m,e,t,r,i,k,a){
+m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();
+for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114852989', 'ym');
+
+ym(114852989, 'init', {ssr:true, webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<!-- /Yandex.Metrika counter -->
 </head>
 <body class="intro">
+<noscript><div><img src="https://mc.yandex.ru/watch/114852989" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <canvas id="c"></canvas>
 <div id="vig"></div>
 
