@@ -502,6 +502,14 @@ button{touch-action:manipulation}
 #notif #evt{gap:5px}#notif #evt .ev:nth-child(n+4){display:none}
 @media (max-width:720px){#notif{top:calc(96px + env(safe-area-inset-top))}}
 #fps{position:fixed;left:10px;bottom:10px;z-index:50;font:600 12px/1 Inter,monospace;color:#fff;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;pointer-events:none}#fps.on{display:block}
+
+/* заголовок заставки — как в трейлере: сливочные буквы с тёплым свечением */
+#roomTitle,#cineTitle{position:fixed;left:0;right:0;top:16vh;z-index:41;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;font-family:'Unbounded',var(--font,system-ui);font-weight:800;line-height:.95;letter-spacing:-.02em;color:#fff4e0;
+  text-shadow:0 0 24px rgba(255,196,110,.75),0 0 60px rgba(255,170,80,.35),0 4px 0 #c9883a;transition:opacity .5s}
+#roomTitle span,#cineTitle span{font-size:clamp(34px,6vw,72px)}#roomTitle b,#cineTitle b{font-size:clamp(54px,10vw,124px)}
+#roomTitle.on,#cineTitle.on{opacity:1}#roomTitle.on span,#cineTitle.on span{animation:ttl .7s cubic-bezier(.2,1.4,.4,1) both}#roomTitle.on b,#cineTitle.on b{animation:ttl .8s .12s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes ttl{0%{opacity:0;transform:translateY(-50px) scale(1.15) rotate(-3deg);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+#cineTitle{z-index:12;top:12vh}
 </style>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -1324,9 +1332,16 @@ function calmPiece(){const roots=[130.81,146.83,174.61,196,220],root=roots[Math.
   play(mot,0);play(mot.map((q,i)=>i===4?q-1:q),0,true);play(mot,2);play(mot.slice(0,3),1);play(mot.map(q=>q+Math.round(Math.random()*2-1)),0,true);play([mot[0],mot[2],0],0,true);
   ev.push([t+.6,deg(0),.03],[t+.6,deg(-10),.026]);return{root,ev,len:t+5}}
 let mPlan=null;
+/* ===== песня «Копай, копай» — заставка игры, ритм 110 BPM ===== */
+const SONG={buf:null,src:null,g:null,t0:0,loading:null,on:false};const SONG_K=t=>.42+t*.545;
+function loadSong(){if(SONG.loading||!AC)return SONG.loading;SONG.loading=fetch('kopay.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{SONG.buf=b;return b}).catch(()=>null);return SONG.loading}
+function playSong(fadeAt,fadeLen){if(!AC||!SONG.buf)return false;stopSong(0);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SONG.buf;g.gain.value=1.7;s.connect(g);g.connect(mus);const t=AC.currentTime+.05;s.start(t);
+  if(fadeAt){g.gain.setValueAtTime(1.7,t+fadeAt);g.gain.linearRampToValueAtTime(0,t+fadeAt+(fadeLen||2))}SONG.src=s;SONG.g=g;SONG.t0=t;SONG.on=true;s.onended=()=>{if(SONG.src===s){SONG.on=false;SONG.src=null}};return true}
+function stopSong(f=1.2){if(!SONG.src)return;const s=SONG.src,g=SONG.g,t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);try{s.stop(t+f+.05)}catch(e){}SONG.src=null;SONG.on=false}
+const songT=()=>SONG.on?AC.currentTime-SONG.t0:-1;
 function startMusic(){mBus=AC.createBiquadFilter();mBus.type='lowpass';mBus.frequency.value=3400;mBus.connect(mus);mS=Math.floor(Math.random()*SP.length);
   let mode='calm',restTo=0,calm=calmPiece(),cI=0,c0=AC.currentTime+2,nextMode='carol';padOn(calm.root,AC.currentTime+.5);
-  setInterval(()=>{if(AC.state!=='running')return;const now=AC.currentTime;
+  setInterval(()=>{if(AC.state!=='running'||SONG.on)return;const now=AC.currentTime;
     if(mode==='rest'){if(now>=restTo){mode=nextMode;if(mode==='calm'){calm=calmPiece();cI=0;c0=now+2.5;padOn(calm.root,now+.2)}else{mI=0;mN=now+2;padOn(SP[mS].root,now+.4)}}return}
     if(mode==='calm'){while(cI<calm.ev.length&&c0+calm.ev[cI][0]<now+.3){const e=calm.ev[cI];tone(e[1],Math.max(now,c0+e[0]),e[2],3.6,mBus);cI++}
       if(cI>=calm.ev.length&&now>c0+calm.len){padOff(now);mode='rest';restTo=now+60+Math.random()*80;nextMode=Math.random()<.55?'carol':'calm'}return}
@@ -2823,12 +2838,17 @@ function arc(a,b,h,p){const o=a.clone().lerp(b,p);o.y+=Math.sin(Math.PI*p)*h;ret
 function boing(f=520){if(!okS())return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+.18);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(sfx);o.start(t);o.stop(t+.3)}
 function poof(){if(!okS())return;const t=AC.currentTime;nz(t,{f:900,q:.6,lpf:1800,a:.02,d:.9,v:.22})}
 function typeLine(txt){const el=$('#roomSub');el.textContent='';el.classList.add('on');clearInterval(typeLine.iv);let i=0;const chars=[...txt];typeLine.iv=setInterval(()=>{el.textContent=chars.slice(0,++i).join('')+(i<chars.length?'▍':'');if(i>=chars.length)clearInterval(typeLine.iv)},38)}
-function startRoom(done){room=buildRoom();room.done=done;room.subs=[[.8,'31 декабря. Панелька на окраине, четвёртый этаж.'],[3.4,`${PN()} и я играем в мячик.`],[7.3,'…ой.'],[10.6,'Мячик улетел в форточку. Прямо в Великий Сугроб.'],[14.2,'Что ж. Придётся копать.']];room.si=0;
+/* заставка для вернувшихся: камера облетает сугроб под «Копай, копай», на «Великий Сугроб» — заголовок */
+let cine=null;function cineStart(){cine={a0:CAM.tAng,z1:CAM.tZoom,shown:false};CAM.zoom=CAM.tZoom=.14;CAM.ang=CAM.tAng=cine.a0-1.1}
+function cineTick(dt){if(!cine)return;const t=Math.max(0,AC?AC.currentTime-SONG.t0:0),ti=$('#cineTitle');if(!SONG.on||t>9.5){ti.classList.remove('on');CAM.tZoom=cine.z1;CAM.tAng=cine.a0;cine=null;return}
+  if(ptr.down&&!cine.free){cine.free=true;CAM.tZoom=cine.z1;CAM.tAng=cine.a0;ti.classList.remove('on')}if(cine.free)return;
+  const p=Math.min(1,t/6.1),e=p*p*(3-2*p);CAM.tZoom=.14+(cine.z1-.14)*e;CAM.tAng=cine.a0-1.1*(1-e);if(t>6.1&&!cine.shown){cine.shown=true;ti.classList.add('on');CAM.shake=Math.max(CAM.shake,.25)}if(t>8.6)ti.classList.remove('on')}
+function startRoom(done){room=buildRoom();room.done=done;room.subs=[[.8,'31 декабря. Панелька на окраине, четвёртый этаж.'],[3.4,`${PN()} и я играем в мячик.`],[6.6,'…ой.'],[8.5,'Мячик улетел в форточку. Прямо в Великий Сугроб.'],[12.96,'Что ж. Придётся копать.']];room.si=0;room.song=playSong();
   $('#roomUI').classList.add('on');$('#roomFade').style.opacity=1;requestAnimationFrame(()=>$('#roomFade').style.opacity=0);$('#roomGo').classList.remove('on')}
-function endRoom(){if(!room||room.ending)return;room.ending=true;const f=$('#roomFade');f.style.background='#f4f7ff';f.style.opacity=1;clearInterval(typeLine.iv);
+function endRoom(){if(!room||room.ending)return;room.ending=true;if(SONG.on){const st=songT();if(st<14)stopSong(2.2);else stopSong(Math.max(1.5,21.6-st))}$('#roomTitle').classList.remove('on');const f=$('#roomFade');f.style.background='#f4f7ff';f.style.opacity=1;clearInterval(typeLine.iv);
   setTimeout(()=>{room.on=false;$('#roomUI').classList.remove('on');const d=room.done;room=null;d&&d();setTimeout(()=>{f.style.opacity=0;setTimeout(()=>f.style.background='#000',900)},150)},700)}
-function updRoom(dt){const R=room;R.t+=dt;const T=R.t,cam=R.cam;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
-  while(R.si<R.subs.length&&T>=R.subs[R.si][0])typeLine(R.subs[R.si++][1]);if(T>15.4)$('#roomGo').classList.add('on');
+function updRoom(dt){const R=room;R.t+=dt;if(R.song&&SONG.on){const st=songT();if(st>=0)R.t=st}const T=R.t,cam=R.cam;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  while(R.si<R.subs.length&&T>=R.subs[R.si][0])typeLine(R.subs[R.si++][1]);if(T>15.4)$('#roomGo').classList.add('on');if(T>14.5&&!R.title){R.title=1;$('#roomTitle').classList.add('on')}
   // огоньки, телевизор, снег
   R.parts.bulbs.forEach((b,i)=>{const k=.25+.75*Math.max(0,Math.sin(T*2.2+b.p+(i%3)*2));b.mat.color.setRGB(b.c[0]*k,b.c[1]*k,b.c[2]*k)});const fl=.85+Math.random()*.15;R.parts.tv.color.setRGB(.22*fl,.3*fl,.48*fl);R.parts.tvL.intensity=.5*fl;
   const sp=R.snow.geometry.attributes.position;for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*(.8+(i%7)*.12);if(y<R.GY)y+=30;sp.setY(i,y);sp.setX(i,sp.getX(i)+Math.sin(T+i)*dt*.15)}sp.needsUpdate=true;
@@ -2836,14 +2856,14 @@ function updRoom(dt){const R=room;R.t+=dt;const T=R.t,cam=R.cam;cam.aspect=inner
   const bl=(T%3.6)<.12;P.eyes.forEach(e=>e.scale.y=(e.userData.sy||1)*(bl?.15:1));if(P.tail)P.tail.rotation.y=Math.sin(T*6)*.4;
   let camP=v3(.15,1.02,1.25),look=v3(.2,.45,-.6),petJ=0,petLook=b.position;
   // броски: 2..6.4 — три обмена, 6.4..7.8 — сильный удар в форточку
-  const ex=[[2.0,2.7,'out'],[2.7,3.3,'back'],[3.6,4.3,'out'],[4.3,4.9,'back'],[5.3,6.0,'out']];let placed=false;
+  const ex=[[2.055,2.6,'out'],[2.6,3.145,'back'],[3.69,4.235,'out'],[4.235,4.78,'back'],[5.325,6.0,'out']];let placed=false;
   for(const [a,z,dir] of ex)if(T>=a&&T<z){const p=(T-a)/(z-a);b.position.copy(dir==='out'?arc(H,PT,.35,p):arc(PT,H,.3,p));if(dir==='back'&&p<.25)petJ=Math.sin(p/.25*Math.PI)*.12;placed=true;if(!R['bo'+a]){R['bo'+a]=1;boing(dir==='out'?620:480)}}
-  if(!placed){if(T<2.0||(T>=3.3&&T<3.6)||(T>=4.9&&T<5.3))b.position.copy(H);else if(T>=6.0&&T<6.35){b.position.copy(PT);petJ=Math.sin((T-6)/.35*Math.PI)*.2}
-    else if(T>=6.35){if(!R.hit){R.hit=1;boing(360)}
+  if(!placed){if(T<2.055||(T>=3.145&&T<3.69)||(T>=4.78&&T<5.325))b.position.copy(H);else if(T>=6.0&&T<6.41){b.position.copy(PT);petJ=Math.sin((T-6)/.41*Math.PI)*.2}
+    else if(T>=6.41){if(!R.hit){R.hit=1;boing(360)}
       // кривая Безье: от питомца — вверх и точно в центр открытой форточки, сквозь неё по нормали, и по дуге во двор
       const qb=(a,c,e,u)=>{const v=1-u;return v3(v*v*a.x+2*v*u*c.x+u*u*e.x,v*v*a.y+2*v*u*c.y+u*u*e.y,v*v*a.z+2*v*u*c.z+u*u*e.z)};const sm=u=>u*u*(3-2*u);
       const Win=v3(-.15,2.05,-2.02),Wout=v3(-.15,2.04,-2.62),C1=v3(.05,2.22,-.9),C2=v3(-.2,2.7,-4.1),F3=v3(-.3,1.2,-6);
-      if(T<7.05)b.position.copy(qb(PT,C1,Win,sm((T-6.35)/.7)));else if(T<7.17){b.position.lerpVectors(Win,Wout,(T-7.05)/.12);if(!R.pass){R.pass=1;boing(940)}}else if(T<8.05)b.position.copy(qb(Wout,C2,F3,(T-7.17)/.88));else b.visible=false}}
+      if(T<7.05)b.position.copy(qb(PT,C1,Win,sm((T-6.41)/.64)));else if(T<7.17){b.position.lerpVectors(Win,Wout,(T-7.05)/.12);if(!R.pass){R.pass=1;boing(940)}}else if(T<8.05)b.position.copy(qb(Wout,C2,F3,(T-7.17)/.88));else b.visible=false}}
   b.rotation.x+=dt*8;b.rotation.z+=dt*5;
   // руки
   hands.forEach((h,i)=>{const s=i?1:-1;let f=0;for(const [a,z,dir] of ex){if(dir==='out'&&T>a-.25&&T<a+.15)f=Math.sin((T-a+.25)/.4*Math.PI);if(dir==='back'&&T>z-.15&&T<z+.2)f=-.4*Math.sin((T-z+.15)/.35*Math.PI)}
@@ -2856,12 +2876,13 @@ function updRoom(dt){const R=room;R.t+=dt;const T=R.t,cam=R.cam;cam.aspect=inner
   // камера: встаём и идём к окну
   if(T>8.4){const p=Math.min(1,(T-8.4)/2.2),e=p*p*(3-2*p);camP.lerp(v3(.12,1.58,-1.72),e);look.lerp(v3(.6,R.GY+10,-20),e);camP.y+=Math.sin(p*Math.PI*3)*.03*(1-p)}
   // мячик падает в сугроб
-  if(T>10.4){const x=1,z=-17,y=R.GY+R.mh(x,z),A=v3(-.3,1.2,-6),B=v3(x,y,z),p=Math.min(1,(T-10.4)/1.1);if(p<1){b.visible=true;b.scale.setScalar(3);b.position.copy(arc(A,B,3,p))}else{b.visible=false}
+  if(T>10.0){const x=1,z=-17,y=R.GY+R.mh(x,z),A=v3(-.3,1.2,-6),B=v3(x,y,z),p=Math.min(1,(T-10.0)/.77);if(p<1){b.visible=true;b.scale.setScalar(3);b.position.copy(arc(A,B,3,p))}else{b.visible=false}
     if(p>=1&&!R.puff.on){R.puff.on=true;R.puff.t=0;poof();const pp=R.puff.pts.geometry.attributes.position;for(let i=0;i<pp.count;i++){pp.setXYZ(i,x,y,z);const a=Math.random()*6.28,s=1+Math.random()*4;R.puff.v.set([Math.cos(a)*s,2+Math.random()*6,Math.sin(a)*s],i*3)}}
-    look.lerp(v3(x,y+2,z),Math.min(1,(T-10.4)/1.4)*.6)}
+    look.lerp(v3(x,y+2,z),Math.min(1,(T-10.0)/1.4)*.6)}
   if(T>12.4){const p=Math.min(1,(T-12.4)/3),e=p*p*(3-2*p);look.lerp(v3(2,R.GY+20,-34),e*.6)}
   if(R.puff.on){const pf=R.puff;pf.t+=dt;const pp=pf.pts.geometry.attributes.position;for(let i=0;i<pp.count;i++){pf.v[i*3+1]-=dt*6;pp.setXYZ(i,pp.getX(i)+pf.v[i*3]*dt,pp.getY(i)+pf.v[i*3+1]*dt,pp.getZ(i)+pf.v[i*3+2]*dt)}pp.needsUpdate=true;pf.pts.material.opacity=Math.max(0,1-pf.t/2.2)}
-  cam.position.copy(camP);cam.lookAt(look);if(T>24&&!R.ending)endRoom()}
+  if(T>10.2&&T<17){let k=0;for(let i=18;i<31;i++){const d=T-SONG_K(i);if(d>=0&&d<.25)k=Math.max(k,1-d/.25)}camP.y+=k*k*.035;camP.x+=k*k*.012*Math.sin(T*40)}
+  cam.position.copy(camP);cam.lookAt(look);if(T>(R.song?18.4:24)&&!R.ending)endRoom()}
 
 /* ================= ПРУЖИНЫ (как в designbookmark Motion: k/c, 4 подшага) ================= */
 const MO=(()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3045,7 +3066,7 @@ let shF=0;function frameInner(now){perfTick(now-last);if((shF++&1)===0||CAM.shak
   if(!started){CAM.tAng+=rdt*.06;CAM.tZoom=Math.min(.22,CAM.tZoom+rdt*.012)}
   // высота камеры следует за поверхностью
   if(!tour&&!fin)CAM.tTarget.y=lerp(CAM.tTarget.y,Math.max(BASE+2,groundY(CAM.tTarget.x,CAM.tTarget.z)-3),Math.min(1,rdt*2));
-  CAM.ang+=(CAM.tAng-CAM.ang)*Math.min(1,rdt*5);CAM.zoom+=(CAM.tZoom-CAM.zoom)*Math.min(1,rdt*(tour?2.5:6));CAM.target.lerp(CAM.tTarget,Math.min(1,rdt*(tour?2.5:6)));CAM.shake=Math.max(0,CAM.shake-rdt*1.2);
+  cineTick(rdt);CAM.ang+=(CAM.tAng-CAM.ang)*Math.min(1,rdt*5);CAM.zoom+=(CAM.tZoom-CAM.zoom)*Math.min(1,rdt*(tour?2.5:6));CAM.target.lerp(CAM.tTarget,Math.min(1,rdt*(tour?2.5:6)));CAM.shake=Math.max(0,CAM.shake-rdt*1.2);
   const k=420*rdt/CAM.zoom;if(!tour){if(keys.KeyW||keys.ArrowUp)panBy(0,k);if(keys.KeyS||keys.ArrowDown)panBy(0,-k);if(keys.KeyA||keys.ArrowLeft)panBy(k,0);if(keys.KeyD||keys.ArrowRight)panBy(-k,0)}
   placeCam();
   {const half=clamp(VH0*PORT()/CAM.zoom*Math.max(1,innerWidth/innerHeight)*1.05,40,560),sh=moon.shadow.camera;if(Math.abs(sh.right-half)>half*.08){sh.left=-half;sh.right=half;sh.top=half;sh.bottom=-half;sh.far=half*2+500;sh.updateProjectionMatrix();moon.shadow.bias=-.0003*(half/75);moon.shadow.normalBias=.04*Math.max(1,half/75)}
@@ -3112,15 +3133,16 @@ function beginGame(fresh){started=true;document.body.classList.remove('intro');i
   if(!S.rulesSeen)setTimeout(()=>openModal('#mRules'),700);
   setTimeout(()=>{try{checkWorkshop()}catch(e){}},300);
   setTimeout(()=>hint('pet','🐾','Ваш питомец','Он голодает, мёрзнет и скучает каждые несколько минут. Счастливый питомец даёт больше снежинок, а с уровнями учится помогать: чует подарки, роет ямки, приносит находки.'),9000);
+  if(!fresh&&S.songDay!==today()){const go=()=>{if(started&&playSong(8.2,2.4)){S.songDay=today();save();cineStart()}};if(SONG.buf)go();else if(SONG.loading)SONG.loading.then(b=>{if(b)go()})}
   if(fresh){S.ballLost=true;save();setTimeout(()=>petSay('Мячик улетел в сугроб! Откопаем его?',4.5),1300)}else setTimeout(()=>petSay('Ура, ты вернулся!',3),1400);
   if(migrated)setTimeout(()=>banner('📦','Баланс переделан: <b>питомец, наряды и марки сохранены</b>, остальное — заново'),2200);
   if(advAvail())setTimeout(()=>banner('🗓️','В адвент-календаре ждёт <b>новое окошко</b>'),3600)}
-$('#start').onclick=()=>{initAudio();
+$('#start').onclick=()=>{initAudio();loadSong();
   if(!hadSave&&!S.petMade){intro.classList.add('hide');openPetEditor(true,()=>{S.petMade=true;save();startRoom(()=>beginGame(true))})}else beginGame(false)};
 $('#roomGo').onclick=endRoom;$('#roomSkip').onclick=endRoom;
 requestAnimationFrame(frame);setTimeout(()=>$('#load').classList.add('hide'),200);
-window.__pop={DECOS,LAND,landG,mergeStatic,snapMerge,decoObj,get MERGED(){return MERGED},buildLand,HOTD,sparkStart,SPARK,placeDeco,DMAP,SLOTS,ADVS,startBlizzard,BZ,EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
+window.__pop={cineStart,SONG,loadSong,playSong,startRoom,get cine(){return cine},DECOS,LAND,landG,mergeStatic,snapMerge,decoObj,get MERGED(){return MERGED},buildLand,HOTD,sparkStart,SPARK,placeDeco,DMAP,SLOTS,ADVS,startBlizzard,BZ,EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
 </script>
-<div id="roomUI"><div class="vign"></div><p id="roomSub"></p><button class="btn" id="roomGo">Идти копать</button><button id="roomSkip">Пропустить</button></div><div id="roomFade"></div>
+<div id="cineTitle"><span>Великий</span><b>Сугроб</b></div><div id="roomUI"><div class="vign"></div><div id="roomTitle"><span>Великий</span><b>Сугроб</b></div><p id="roomSub"></p><button class="btn" id="roomGo">Идти копать</button><button id="roomSkip">Пропустить</button></div><div id="roomFade"></div>
 </body>
 </html>
