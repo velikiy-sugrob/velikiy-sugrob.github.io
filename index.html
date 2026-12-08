@@ -1272,7 +1272,7 @@ function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}
   try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;
   master=AC.createGain();master.gain.value=.85;master.connect(lp);lp.connect(comp);comp.connect(AC.destination);
-  sfx=AC.createGain();sfx.gain.value=S.sound?1:0;sfx.connect(master);mus=AC.createGain();mus.gain.value=S.music?.45:0;mus.connect(master);
+  sfx=AC.createGain();sfx.gain.value=S.sound?1:0;sfx.connect(master);mus=AC.createGain();mus.gain.value=S.music?.36:0;mus.connect(master);
   pink=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);{const d=pink.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
     for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}}
   const cv=AC.createConvolver(),len=AC.sampleRate*3,ir=AC.createBuffer(2,len,AC.sampleRate);
@@ -1335,8 +1335,8 @@ let mPlan=null;
 /* ===== песня «Копай, копай» — заставка игры, ритм 110 BPM ===== */
 const SONG={buf:null,src:null,g:null,t0:0,loading:null,on:false};const SONG_K=t=>.42+t*.545;
 function loadSong(){if(SONG.loading||!AC)return SONG.loading;SONG.loading=fetch('kopay.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{SONG.buf=b;return b}).catch(()=>null);return SONG.loading}
-function playSong(fadeAt,fadeLen){if(!AC||!SONG.buf)return false;stopSong(0);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SONG.buf;g.gain.value=1.7;s.connect(g);g.connect(mus);const t=AC.currentTime+.05;s.start(t);
-  if(fadeAt){g.gain.setValueAtTime(1.7,t+fadeAt);g.gain.linearRampToValueAtTime(0,t+fadeAt+(fadeLen||2))}SONG.src=s;SONG.g=g;SONG.t0=t;SONG.on=true;s.onended=()=>{if(SONG.src===s){SONG.on=false;SONG.src=null}};return true}
+function playSong(fadeAt,fadeLen){if(!AC||!SONG.buf)return false;stopSong(0);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SONG.buf;g.gain.value=1.05;s.connect(g);g.connect(mus);const t=AC.currentTime+.05;s.start(t);
+  if(fadeAt){g.gain.setValueAtTime(1.05,t+fadeAt);g.gain.linearRampToValueAtTime(0,t+fadeAt+(fadeLen||2))}SONG.src=s;SONG.g=g;SONG.t0=t;SONG.on=true;s.onended=()=>{if(SONG.src===s){SONG.on=false;SONG.src=null}};return true}
 function stopSong(f=1.2){if(!SONG.src)return;const s=SONG.src,g=SONG.g,t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);try{s.stop(t+f+.05)}catch(e){}SONG.src=null;SONG.on=false}
 const songT=()=>SONG.on?AC.currentTime-SONG.t0:-1;
 function startMusic(){mBus=AC.createBiquadFilter();mBus.type='lowpass';mBus.frequency.value=3400;mBus.connect(mus);mS=Math.floor(Math.random()*SP.length);
@@ -1716,7 +1716,7 @@ if(window.__needMigrate)migrateWorld();
 
 /* ================= СНЕЖОК ================= */
 /* ---- модель питомца из настроек ---- */
-const SPECIES={bunny:{n:'Зайчик',e:'🐰'},cat:{n:'Котик',e:'🐱'},fox:{n:'Лисёнок',e:'🦊'},bear:{n:'Медвежонок',e:'🐻'},penguin:{n:'Пингвин',e:'🐧'}};
+const SPECIES={bunny:{n:'Зайчик',e:'🐰'},cat:{n:'Котик',e:'🐱'},fox:{n:'Лисёнок',e:'🦊'},bear:{n:'Медвежонок',e:'🐻'},penguin:{n:'Пингвин',e:'🐧'},dog:{n:'Щенок',e:'🐶'}};
 const PCOL=['#f8fbff','#f1e2c6','#b8bec9','#8a5a3a','#2e2e38','#e8822e','#f2b8c6','#a9d3ee'];
 const SEC=['#f6b8c4','#ffffff','#f1e2c6','#9aa0aa','#e8822e','#2e2e38'];
 const SCARF=[null,'#d8463e','#2b7356','#355a8e','#e6b45f','#7a3570','#f2ece0'];
@@ -1741,6 +1741,7 @@ function buildPetModel(c){const g=new THREE.Group(),body=new THREE.Group();g.add
     head=new THREE.Group();head.position.set(0,.62,.28);body.add(head);bx(head,.5,.44,.46,C1,0,.12,0);
     if(sp==='fox'){bx(head,.24,.16,.18,C2,0,.04,.28);bx(head,.08,.06,.04,blk,0,.08,.38)}
     else if(sp==='bear'){bx(head,.22,.13,.1,C2,0,.0,.27);bx(head,.1,.06,.04,blk,0,.04,.33)}
+    else if(sp==='dog'){bx(head,.26,.17,.17,C2,0,.0,.29);bx(head,.12,.08,.06,blk,0,.07,.38);bx(head,.1,.02,.02,blk,0,-.05,.38,false);bx(head,.08,.07,.03,pink,0,-.1,.36,false)}
     else if(sp==='cat'){bx(head,.07,.05,.03,pink,0,.08,.24,false);for(const s of [-1,1])for(const k of [0,1])bx(head,.2,.015,.015,0xffffff,s*.28,.06+k*.05,.22,false)}
     else bx(head,.07,.05,.03,pink,0,.08,.24,false);
     if(sp==='bunny'){for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.13,.34,-.04);head.add(e);bx(e,.12,.42,.08,C1,0,.2,0);bx(e,.06,.32,.02,C2,0,.2,.045,false);ears.push(e)};tail=bx(body,.24,.22,.18,C2,0,.36,-.42)}
@@ -1748,6 +1749,8 @@ function buildPetModel(c){const g=new THREE.Group(),body=new THREE.Group();g.add
       tail=new THREE.Group();tail.position.set(0,.4,-.36);body.add(tail);bx(tail,.09,.5,.09,C1,0,.24,-.06).rotation.x=-.4;bx(tail,.1,.12,.1,C2,0,.5,-.16)}
     if(sp==='fox'){for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.16,.32,0);head.add(e);bx(e,.18,.22,.08,C1,0,.1,0);bx(e,.1,.12,.03,C2,0,.08,.045,false);bx(e,.08,.1,.08,blk,0,.25,0);ears.push(e)}
       tail=new THREE.Group();tail.position.set(0,.36,-.36);body.add(tail);bx(tail,.24,.24,.5,C1,0,.04,-.22).rotation.x=.4;bx(tail,.22,.2,.16,C2,0,-.02,-.52)}
+    if(sp==='dog'){for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.25,.3,.02);e.rotation.z=s*.28;head.add(e);bx(e,.12,.34,.22,C2,0,-.13,0);bx(e,.13,.08,.23,C2,0,-.31,0);ears.push(e)}
+      bx(head,.18,.12,.02,C2,-.1,.24,.235,false);tail=new THREE.Group();tail.position.set(0,.42,-.34);body.add(tail);const tl=bx(tail,.1,.36,.1,C1,0,.15,-.07);tl.rotation.x=-.45;const tt=bx(tail,.12,.12,.12,C2,0,.32,-.15);tt.rotation.x=-.45}
     if(sp==='bear'){for(const s of [-1,1]){const e=new THREE.Group();e.position.set(s*.21,.33,0);head.add(e);bx(e,.15,.13,.08,C1,0,.04,0);bx(e,.08,.07,.02,C2,0,.04,.045,false);ears.push(e)};tail=bx(body,.14,.14,.1,C1,0,.34,-.38)}}
   const eyes=[],ey=sp==='penguin'?.19:(sp==='bear'?.17:.16),ez=sp==='penguin'?.27:.235;const dark=(()=>{const cc=new THREE.Color(PCOL[c.c1]||PCOL[0]);return cc.r*.3+cc.g*.59+cc.b*.11<.42})();
   for(const s of [-1,1]){let e;if((dark||sp==='bear')&&c.eye!=='happy'&&c.eye!=='sleepy')bx(head,.15,.17,.02,0xffffff,s*.12,ey,ez-.004,false);
@@ -2407,7 +2410,7 @@ function closeModals(){if(caseState&&caseState.phase==='rolling'){caseState.an&&
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(m.id==='mCase')return;if(e.target===m||e.target.closest('[data-close]')){closeModals();tick()}}));
 $('#dAch').onclick=()=>{tick();const got=ACH.filter(a=>S.ach[a.id]).length;$('#achSub').textContent=`Собрано ${got} из ${ACH.length}`;
   $('#achGrid').innerHTML=ACH.map(a=>`<div class="stamp ${S.ach[a.id]?'':'lock'}"><div class="e">${a.e}</div><h4>${a.n}</h4><p>${a.d}</p></div>`).join('');openModal('#mAch')};
-function syncSnd(){if(mus)mus.gain.setTargetAtTime(S.music?.45:0,AC.currentTime,.05);if(sfx)sfx.gain.setTargetAtTime(S.sound?1:0,AC.currentTime,.05);$('#bMusic').classList.toggle('off',!S.music);$('#bSound').classList.toggle('off',!S.sound);save()}
+function syncSnd(){if(mus)mus.gain.setTargetAtTime(S.music?.36:0,AC.currentTime,.05);if(sfx)sfx.gain.setTargetAtTime(S.sound?1:0,AC.currentTime,.05);$('#bMusic').classList.toggle('off',!S.music);$('#bSound').classList.toggle('off',!S.sound);save()}
 $('#bMusic').onclick=e=>{e.stopPropagation();initAudio();S.music=!S.music;syncSnd()};
 $('#bSound').onclick=e=>{e.stopPropagation();initAudio();S.sound=!S.sound;syncSnd()};$('#bMusic').classList.toggle('off',!S.music);$('#bSound').classList.toggle('off',!S.sound);
 $('#bMusic').classList.toggle('off',!S.music);$('#bSound').classList.toggle('off',!S.sound);
@@ -3133,15 +3136,14 @@ function beginGame(fresh){started=true;document.body.classList.remove('intro');i
   if(!S.rulesSeen)setTimeout(()=>openModal('#mRules'),700);
   setTimeout(()=>{try{checkWorkshop()}catch(e){}},300);
   setTimeout(()=>hint('pet','🐾','Ваш питомец','Он голодает, мёрзнет и скучает каждые несколько минут. Счастливый питомец даёт больше снежинок, а с уровнями учится помогать: чует подарки, роет ямки, приносит находки.'),9000);
-  if(!fresh&&S.songDay!==today()){const go=()=>{if(started&&playSong(8.2,2.4)){S.songDay=today();save();cineStart()}};if(SONG.buf)go();else if(SONG.loading)SONG.loading.then(b=>{if(b)go()})}
   if(fresh){S.ballLost=true;save();setTimeout(()=>petSay('Мячик улетел в сугроб! Откопаем его?',4.5),1300)}else setTimeout(()=>petSay('Ура, ты вернулся!',3),1400);
   if(migrated)setTimeout(()=>banner('📦','Баланс переделан: <b>питомец, наряды и марки сохранены</b>, остальное — заново'),2200);
   if(advAvail())setTimeout(()=>banner('🗓️','В адвент-календаре ждёт <b>новое окошко</b>'),3600)}
-$('#start').onclick=()=>{initAudio();loadSong();
+$('#start').onclick=()=>{initAudio();if(!hadSave&&!S.petMade)loadSong();
   if(!hadSave&&!S.petMade){intro.classList.add('hide');openPetEditor(true,()=>{S.petMade=true;save();startRoom(()=>beginGame(true))})}else beginGame(false)};
 $('#roomGo').onclick=endRoom;$('#roomSkip').onclick=endRoom;
 requestAnimationFrame(frame);setTimeout(()=>$('#load').classList.add('hide'),200);
-window.__pop={cineStart,SONG,loadSong,playSong,startRoom,get cine(){return cine},DECOS,LAND,landG,mergeStatic,snapMerge,decoObj,get MERGED(){return MERGED},buildLand,HOTD,sparkStart,SPARK,placeDeco,DMAP,SLOTS,ADVS,startBlizzard,BZ,EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
+window.__pop={openPetEditor,pet,rebuildPet,cineStart,SONG,loadSong,playSong,startRoom,get cine(){return cine},DECOS,LAND,landG,mergeStatic,snapMerge,decoObj,get MERGED(){return MERGED},buildLand,HOTD,sparkStart,SPARK,placeDeco,DMAP,SLOTS,ADVS,startBlizzard,BZ,EVDEF,EVS,EGGS,buildEggs,setNight:v=>{S.dbgNight=v},popGain,popText,sparkStart,get SPARK(){return SPARK}};window.__au=()=>[AC&&AC.state,mus&&+mus.gain.value.toFixed(2),sfx&&+sfx.gain.value.toFixed(2),S.music,S.sound];window.__note=showNote;window.__sim={capOf,digAt,tool,TOOLS,UPG,UKEYS,L,top,vox,id,toVX,toVZ,makeReward,applyReward,toolOk,TREQ,LAND,landCost,S,REQ,h0,NX,NZ,flakeMult,get gifts(){return gifts}};window.__pet={petXp,banner,hint};window.__ev={EVDEF,EVS,trySpawnWanderer,get wand(){return wand},hatch};window.__room=()=>room?+room.t.toFixed(1):-1;window.__roomT=t=>{if(room)room.t=t};window.__sg={get room(){return room},THREE,PART_POS,collectPart,BALL,partsOK,startFinale,get fin(){return fin},SPARK,capOf,giftReach,FOX,farSound,askElfName,startHaul,poke:()=>{lastStrokeT=performance.now()/1000},DEPOTS,updDepot,makeElfOf,elves,syncElves,get horo(){return horo},get snowman(){return snowman},get fin(){return fin},syncResidents,startSnowman,startHorovod,RES,DMAP,SLOTS,wsPct,SHELL,checkWorkshop,decoObj,renderAdv,setDay:d=>{S.dbgDay=d},S,gifts,digAt,findGift,CAM,launchSleigh,startBlizzard,openCase,placeDeco,startTour,get hit(){return hit},vox,active};
 </script>
 <div id="cineTitle"><span>Великий</span><b>Сугроб</b></div><div id="roomUI"><div class="vign"></div><div id="roomTitle"><span>Великий</span><b>Сугроб</b></div><p id="roomSub"></p><button class="btn" id="roomGo">Идти копать</button><button id="roomSkip">Пропустить</button></div><div id="roomFade"></div>
 </body>
